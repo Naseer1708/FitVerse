@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import Studio from './Studio'
+import { look, bulkFor } from './look'
 import './fx'
 import Landing from './Landing'
 import Menu from './Menu'
 import Journey from './Journey'
-import { HashRouter, NavLink, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { HashRouter, NavLink, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Run from './Run'
 import Friends from './Friends'
 import Workout from './Workout'
@@ -63,6 +65,7 @@ function Home({ user, tick, saved }) {
   }, [tick])
   if (!d) return <p role="status" className="p-6">{error || 'Loading your arena…'}</p>
   const { stats, me, mine, users } = d
+  look.bulk = bulkFor(me.score)
   const tier = Math.min(4, Math.floor(me.score / 250)), top = Math.max(1, mine.squat, mine.pushup, mine.curl)
   return (<>
     <Journey user={user} stats={stats} me={me} mine={mine} tier={TIERS[tier]} />
@@ -73,23 +76,32 @@ function Home({ user, tick, saved }) {
 }
 
 function Shell({ children, onLogout }) {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+  const go = useNavigate()
   return (
     <main className="content" key={pathname}>
       <header className="flex justify-between items-center mb-3"><NavLink to="/" className="logo">FITVERSE</NavLink>
         <button className="btn" onClick={onLogout}>Log out</button></header>
-      {pathname !== '/' && <Menu />}{children}
+      {pathname !== '/' && <><button className="back" onClick={() => go(key === 'default' ? '/' : -1)}>← Back</button><Menu /></>}{children}
     </main>)
 }
 
 function Dashboard({ user, onLogout }) {
   const [tick, setTick] = useState(0)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    Promise.allSettled([api('/avatar'), api('/leaderboard')]).then(([style, board]) => {
+      Object.assign(look, style.value, { bulk: bulkFor(board.value?.me.score || 0) }); setReady(true)
+    })
+  }, [])
   const saved = () => setTick(t => t + 1)
   const extra = show => <Extras key={show} show={show} tick={tick} onSaved={saved} />
+  if (!ready) return <p className="p-6">Dressing your avatar…</p>
   return (
     <HashRouter><Shell onLogout={onLogout}><Routes>
         <Route path="/" element={<Home user={user} tick={tick} saved={saved} />} />
         <Route path="/workout" element={<Workout onSaved={saved} gender={user.gender} />} />
+        <Route path="/studio" element={<Studio gender={user.gender} />} />
         <Route path="/run" element={<Run />} />
         <Route path="/coach" element={extra('coach')} />
         <Route path="/food" element={extra('food')} />

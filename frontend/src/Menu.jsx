@@ -3,7 +3,7 @@ const GROUPS = [
   ['Overview', 'Your progress at a glance', [['/', 'Dashboard'], ['/board', 'Leaderboard']]],
   ['Arena', 'Compete and connect', [['/friends', 'Friends and compare'], ['/board', 'Global ranks']]],
   ['Training', 'Move and learn', [['/workout', 'Camera workout'], ['/run', 'Outdoor run']]],
-  ['Personal', 'Fuel and coaching', [['/food', 'Nutrition and water'], ['/coach', 'AI voice coach']]],
+  ['Personal', 'Fuel and coaching', [['/studio', 'Avatar studio'], ['/food', 'Nutrition and water'], ['/coach', 'AI voice coach']]],
 ]
 export default function Menu() {
   return (

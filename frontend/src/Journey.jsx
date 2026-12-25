@@ -36,7 +36,7 @@ function Gym() {
 }
 
 export default function Journey({ user, stats, me, mine, tier }) {
-  const wrap = useRef(), t = useRef(0), beats = useRef([])
+  const wrap = useRef(), t = useRef(0), beats = useRef([]), fill = useRef()
   useEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     let id
@@ -44,6 +44,7 @@ export default function Journey({ user, stats, me, mine, tier }) {
       const r = wrap.current.getBoundingClientRect()
       const goal = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
       t.current += (goal - t.current) * (still ? 1 : .09)
+      fill.current.style.height = t.current * 100 + '%'
       beats.current.forEach(el => {
         const [a, b] = el.dataset.win.split(',').map(Number), p = t.current
         const o = Math.min(1, Math.max(0, Math.min((p - a) / .04, (b - p) / .04)))
@@ -66,12 +67,13 @@ export default function Journey({ user, stats, me, mine, tier }) {
         <Camera t={t} /><Gym /><Rig female={female} />
         <group position={[-3, 0, -10]} rotation={[0, 1.2, 0]}><Rig female={female} demo="squat" /></group>
       </Canvas>
-      <div ref={beat(0)} data-win="-1,.11" className="beat hero">
-        <h1>Stronger<br />starts<br />here.</h1>
-        <div className="glass"><p className="kicker">{user.username} · {tier} tier</p>
-          <dl>{[['Score', me.score], ['Rank', '#' + me.rank], ['Streak', mine.streak], ['Workouts', stats.workouts], ['Reps', stats.reps], ['Est. kcal', stats.calories_burned]].map(([l, v]) =>
-            <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl><p className="kicker">Scroll to step inside ↓</p></div>
-      </div>
+      <div ref={beat(0)} data-win="-1,.11" className="beat bigstats">
+        <h1>{user.username} · {tier} tier</h1>
+        {[[['Fitness score', me.score], ['Day streak', mine.streak], ['Reps', stats.reps]], [['Global rank', '#' + me.rank], ['Workouts', stats.workouts], ['Est. kcal', stats.calories_burned]]].map((col, i) =>
+          <div key={i}>{col.map(([l, v]) => <p key={l}><b>{v}</b>{l}</p>)}</div>)}
+        <span className="cue">Scroll to start ↓</span></div>
+      <div className="rail"><i ref={fill} />{['You', 'Arena', 'Training', 'Explore', 'Ranks'].map((n, i) =>
+        <button key={n} style={{ top: `${[0, 24, 54, 71, 97][i]}%` }} onClick={() => scrollTo({ top: scrollY + wrap.current.getBoundingClientRect().top + [0, .24, .54, .71, .97][i] * (wrap.current.offsetHeight - innerHeight), behavior: 'smooth' })}><span>{n}</span></button>)}</div>
       <div ref={beat(1)} data-win=".13,.38" data-fly="1" className="beat mid"><p className="sign">Earn<br />every rep.</p></div>
       <div ref={beat(2)} data-win=".47,.62" className="beat side"><div className="glass"><h3>Strength zone</h3>
         <p>Watch the demo squat, then let your camera count yours.</p><NavLink to="/workout" className="btn">Start workout</NavLink></div></div>

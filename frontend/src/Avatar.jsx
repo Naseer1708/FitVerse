@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { look } from './look'
 import { demoPose } from './Guide'
 
 // MediaPipe indices. 33 = neck, 34 = hip centre (computed).
@@ -32,12 +33,16 @@ export function Rig({ female, pose, demo }) {
     group.current.position.y = -.95 - Math.min(p[27].y, p[28].y, p[15].y, p[16].y) // keep on the floor
     group.current.rotation.y = demo ? -.35 : live ? 0 : Math.sin(clock.elapsedTime * .5) * .45
   })
-  const skin = <meshStandardMaterial color={female ? '#a678ff' : '#3f8cff'} emissive={female ? '#3a1670' : '#0a2c70'} metalness={.6} roughness={.25} />
+  const paint = c => <meshStandardMaterial color={c} roughness={.55} />
+  // bone order: arms 0-3, thighs 4 and 6, shins 5 and 7, shoulders 8, hips 9, torso 10, neck 11
+  const cloth = i => [0, 2, 8, 10].includes(i) ? look.top : [4, 6, 9].includes(i) ? look.bottom : look.skin
+  const grow = i => [0, 2, 8].includes(i) ? look.bulk ** 1.6 : i === 11 ? 1 : look.bulk
   return (<>
     <group ref={group}>
-      {BONES.map(([, , r], i) => <mesh key={i} ref={m => bones.current[i] = m}><cylinderGeometry args={[female ? r * .85 : r, female ? r * .7 : r * .85, 1, 16]} />{skin}</mesh>)}
-      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.058, 16, 16]} /><meshBasicMaterial color="#7ff0ff" /></mesh>)}
-      <mesh ref={head}><sphereGeometry args={[.13, 32, 32]} />{skin}</mesh>
+      {BONES.map(([, , r], i) => <mesh key={i} ref={m => bones.current[i] = m}><cylinderGeometry args={[(female ? r * .85 : r) * grow(i), (female ? r * .7 : r * .85) * grow(i), 1, 16]} />{paint(cloth(i))}</mesh>)}
+      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.055 * (i < 4 ? look.bulk ** 1.6 : look.bulk), 16, 16]} />{paint(i < 2 ? look.top : i === 6 || i === 7 ? look.bottom : look.skin)}</mesh>)}
+      <mesh ref={head}><sphereGeometry args={[.13, 32, 32]} />{paint(look.skin)}
+        {look.band && <mesh position={[0, .055, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.115, .02, 8, 32]} />{paint(look.band)}</mesh>}</mesh>
     </group>
     <mesh position={[0, -.98, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55, .6, 64]} /><meshBasicMaterial color="#ffc44d" /></mesh>
   </>)

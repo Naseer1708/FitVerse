@@ -49,3 +49,8 @@ f = c.get("/friends", headers=hb).json()["friends"][0]
 assert f["stats"]["score"] == 10 and f["stats"]["streak"] == 1
 assert c.delete(f"/friends/{fid}", headers=h).status_code == 204
 print("Friend tests passed")
+
+look = {"top": "#c06b35", "bottom": "#222222", "skin": "#e0ac86", "band": ""}
+assert c.put("/avatar", json=look, headers=h).status_code == 200 and c.get("/avatar", headers=h).json() == look
+assert c.put("/avatar", json={**look, "top": "red"}, headers=h).status_code == 422
+print("Avatar tests passed")

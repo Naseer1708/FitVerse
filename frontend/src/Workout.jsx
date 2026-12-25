@@ -34,8 +34,8 @@ export default function Workout({ onSaved, gender }) {
     try {
       const files = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm')
       const model = await PoseLandmarker.createFromOptions(files, { runningMode: 'VIDEO', baseOptions: {
-        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' } })
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task' } })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } })
       if (!s.on) return stream.getTracks().forEach(t => t.stop())
       video.current.srcObject = stream; await video.current.play()
       const g = canvas.current.getContext('2d'), draw = new DrawingUtils(g), cfg = EX[ex]
@@ -44,7 +44,8 @@ export default function Workout({ onSaved, gender }) {
         const v = video.current
         canvas.current.width = v.videoWidth; canvas.current.height = v.videoHeight
         const found = model.detectForVideo(v, now), p = found.landmarks[0]
-        pose.current = found.worldLandmarks[0] || null
+        const w = found.worldLandmarks[0]
+        pose.current = w ? w.map((q, i) => { const o = pose.current?.[i] || q; return { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2, z: (o.z + q.z) / 2, visibility: q.visibility } }) : null
         let msg = 'Step into the frame'
         if (p) {
           draw.drawConnectors(p, PoseLandmarker.POSE_CONNECTIONS, { color: '#3566ff' })
@@ -64,6 +65,7 @@ export default function Workout({ onSaved, gender }) {
             msg = s.bent ? 'Good depth, now return' : 'Tracking'
           }
         }
+        if (p) msg += ` · tracking ${Math.round(p.slice(11, 29).reduce((sum, q) => sum + q.visibility, 0) / 18 * 100)}%`
         s.prev = now
         set({ reps: s.reps, secs: Math.round(s.secs), msg })
         requestAnimationFrame(loop)

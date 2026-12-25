@@ -62,3 +62,11 @@ class Run(Base):
     metres: Mapped[float]
     seconds: Mapped[int]
     date: Mapped[datetime] = mapped_column(default=now)
+
+class AvatarStyle(Base):
+    __tablename__ = "avatar_styles"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    top: Mapped[str] = mapped_column(String(7))
+    bottom: Mapped[str] = mapped_column(String(7))
+    skin: Mapped[str] = mapped_column(String(7))
+    band: Mapped[str] = mapped_column(String(7))

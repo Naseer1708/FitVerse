@@ -178,3 +178,22 @@ def transcribe(file: UploadFile, language: Literal[LANGS] = "auto", u=Depends(cu
                  data={"model": "saaras:v4", "mode": "codemix"})
     transcript = out.get("transcript", "") if isinstance(out, dict) else ""
     return answer(transcript or "", u, db, language)
+
+from db import AvatarStyle  # noqa: E402
+HEX = r"^#[0-9a-fA-F]{6}$"
+
+class StyleIn(BaseModel):
+    top: str = Field(pattern=HEX)
+    bottom: str = Field(pattern=HEX)
+    skin: str = Field(pattern=HEX)
+    band: str = Field(pattern=r"^(#[0-9a-fA-F]{6})?$")
+
+@router.get("/avatar")
+def get_avatar(u=Depends(current_user), db=Depends(get_db)):
+    row = db.get(AvatarStyle, u.id)
+    return {k: getattr(row, k) for k in StyleIn.model_fields} if row else {}
+
+@router.put("/avatar")
+def put_avatar(body: StyleIn, u=Depends(current_user), db=Depends(get_db)):
+    db.merge(AvatarStyle(user_id=u.id, **body.model_dump())); db.commit()
+    return body
