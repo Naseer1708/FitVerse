@@ -1,12 +1,4 @@
-
-const BASE = (
-  import.meta.env.API_URL ||
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? 'http://localhost:8000'
-    : 'https://fitverse-api-lr1q.onrender.com')
-).replace(/\/+$/, '')
-
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 export async function api(path, body, method = body ? 'POST' : 'GET') {
   const token = sessionStorage.getItem('token')
   const res = await fetch(BASE + path, {
