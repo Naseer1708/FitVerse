@@ -11,7 +11,7 @@ const BONES = [[11, 13, .06], [13, 15, .045], [12, 14, .06], [14, 16, .045], [23
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 const UP = new THREE.Vector3(0, 1, 0)
 
-function Rig({ female, pose, demo }) {
+export function Rig({ female, pose, demo }) {
   const bones = useRef([]), joints = useRef([]), head = useRef(), group = useRef()
   const pts = useRef(Array.from({ length: 35 }, () => new THREE.Vector3()))
   useFrame(({ clock }, dt) => {
