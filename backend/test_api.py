@@ -1,0 +1,51 @@
+import os, tempfile
+os.environ.setdefault("DATABASE_URL", "sqlite:///" + tempfile.mktemp())
+os.environ.setdefault("SECRET_KEY", "test-only-" * 4)
+from fastapi.testclient import TestClient
+from db import Session, User
+from main import app
+
+c = TestClient(app)
+body = dict(username="Asha_1", email="a@example.com", password="secret123",
+            gender="female", birth_date="2000-01-01", country="India", role="admin")
+r = c.post("/auth/register", json=body)
+assert r.status_code == 201 and r.json()["user"]["role"] == "user"  # no self-promotion
+assert c.post("/auth/register", json=body).status_code == 409
+assert c.post("/auth/login", json={"email": body["email"], "password": "nope"}).status_code == 401
+t = c.post("/auth/login", json={"email": body["email"], "password": body["password"]}).json()["token"]
+h = {"Authorization": f"Bearer {t}"}
+assert c.get("/dashboard", headers=h).json()["workouts"] == 0
+assert c.get("/admin/users", headers=h).status_code == 403
+with Session() as db:
+    db.get(User, 1).role = "admin"; db.commit()
+assert c.get("/admin/users", headers=h).status_code == 200
+assert c.post("/auth/logout", headers=h).status_code == 204
+assert c.get("/auth/me", headers=h).status_code == 401
+print("All API tests passed")
+
+h = {"Authorization": "Bearer " + c.post("/auth/login", json={"email": body["email"], "password": body["password"]}).json()["token"]}
+w = {"exercise": "squat", "reps": 10, "seconds": 30}
+assert c.post("/workouts", json=w, headers=h).status_code == 201
+assert c.post("/workouts", json={**w, "reps": 99}, headers=h).status_code == 422
+assert c.get("/leaderboard", headers=h).json()["me"]["score"] == 10
+assert c.post("/logs", json={"kind": "water", "name": "Water", "amount": 250}, headers=h).status_code == 201
+assert c.get("/today", headers=h).json()["water_ml"] == 250
+today = c.get("/today", headers=h).json()
+assert len(today["challenges"]) == 3
+assert c.post("/runs", json={"points": [[20.0, 78.0, 1000, 1], [20.001, 78.0, 1060, 1], [20.002, 78.0, 1120, 1]]}, headers=h).status_code == 201
+assert len(c.get("/runs", headers=h).json()) == 1
+os.environ.pop("SARVAM_API_KEY", None)
+assert c.post("/voice/coach-response", json={"text": "my score"}, headers=h).json()["audio"] is None
+print("Feature tests passed")
+
+b = c.post("/auth/register", json={**body, "username": "ravi", "email": "r@example.com"}).json()
+hb = {"Authorization": "Bearer " + b["token"]}
+assert c.post("/friends/requests", json={"username": "ravi"}, headers=h).status_code == 201
+assert c.post("/friends/requests", json={"username": "asha_1"}, headers=hb).status_code == 409
+fid = c.get("/friends", headers=hb).json()["friends"][0]["id"]
+assert c.post(f"/friends/requests/{fid}/accept", headers=h).status_code == 403
+assert c.post(f"/friends/requests/{fid}/accept", headers=hb).status_code == 200
+f = c.get("/friends", headers=hb).json()["friends"][0]
+assert f["stats"]["score"] == 10 and f["stats"]["streak"] == 1
+assert c.delete(f"/friends/{fid}", headers=h).status_code == 204
+print("Friend tests passed")
