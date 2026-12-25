@@ -1,91 +1,84 @@
-# FitVerse — Your Body. Your Avatar. Your Arena. 🚀
+# FitVerse: Your Body. Your Avatar. Your Arena.
 
-**A social fitness web app with camera-based rep counting, a Sarvam AI voice coach, 3D avatars and GPS running.**
+A social fitness web app that counts your reps through the camera, coaches you by voice in Indian languages and grows your 3D avatar as you train.
 
 Built for the **Sarvam AI Year-End Hackathon**.
 
-- Frontend: https://fitverse-web.vercel.app
-- Backend API: https://fitverse-api-lr1q.onrender.com ([health](https://fitverse-api-lr1q.onrender.com/health))
+- **Live app:** https://fitverse-web.vercel.app
+- **API health:** https://fitverse-api-lr1q.onrender.com/health
 
-## ✨ Features
+The backend may take a short while to answer the first request after being idle.
 
-### 🏋️ Camera workouts
-- Pose estimation with MediaPipe, running in the browser. Video stays on your device.
-- Rep counting for squats, push-ups and bicep curls, with an animated how-to guide.
-- A 3D avatar that mirrors your movement.
+## Features
 
-### 🎙️ AI voice coach
-- Speak or type a request.
-- Answers questions about your stats, today's totals, streak, rank and recent workouts.
-- Prepares food and water logs, which are saved only after you press **Confirm**.
-- Points you to the right exercise when you ask to start a workout.
-- Falls back to basic keyword replies if Sarvam chat fails.
+- **Camera workouts:** squats, push-ups and bicep curls counted with MediaPipe Pose. Video stays on your device. An animated demo shows each movement.
+- **3D avatar:** mirrors your movements, and its muscles grow with your score.
+- **Avatar studio:** choose top, shorts, skin and headband colours, saved to your account.
+- **AI coach:** speak or type. It answers from your own stats and prepares food or water logs that are saved only after you press **Confirm**.
+- **Outdoor run:** GPS route, distance, duration, pace, estimated calories and history.
+- **Social:** friend requests, stat comparison, leaderboard, streaks and daily challenges.
+- **Food and water:** daily logging.
+- **Interface:** animated front page and a scroll-driven 3D gym dashboard.
 
-| Sarvam product | Model | Use |
+## Sarvam AI
+
+| Product | Model | Used for |
 |---|---|---|
-| Saaras | `saaras:v4` | Speech to text, keeping mixed-language speech |
-| Bulbul | `bulbul:v4-flash` | Spoken replies |
-| Sarvam 105B Conversations | `sarvam-105b-conversations` | Understanding requests and tool calling |
+| Saaras | `saaras:v4` | Speech to text, including mixed-language speech |
+| Bulbul | `bulbul:v4-flash` | Spoken coach replies |
+| Sarvam 105B | `sarvam-105b-conversations` | Understanding requests and tool calling |
+| Mayura | `mayura:v1` | Translating replies into the chosen language |
 
-The coach is asked to reply in the user's language. Multilingual voice and the 105B tool calling still need testing against the live Sarvam API.
+**Selectable reply languages:** English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. Text and voice support can differ by language.
 
-### 🥗 Food and water
-- Log food (kcal) and water (ml) and see today's totals.
+The coach cannot write to the database, and it only sees the logged-in user's data. If Sarvam chat fails, basic keyword replies are used.
 
-### 🏃 Outdoor run
-- GPS route on a map, with distance, pause, resume and discard.
-- Filtering of inaccurate GPS points and impossible jumps.
-- Private run history with distance and pace.
+## Tech stack
 
-### ⚔️ Social and progress
-- Friend requests by username and side-by-side stat comparison.
-- Global leaderboard, streaks and fitness tiers.
-- Three daily exercise challenges.
-- A scroll-driven 3D gym dashboard.
-
-## 🧠 Tech stack
-
-| Component | Technology |
+| Part | Technology |
 |---|---|
-| Frontend | React 19, Vite, JavaScript, Tailwind CSS, React Router |
-| 3D | Three.js, React Three Fiber |
-| Computer vision | MediaPipe Tasks Vision |
-| Maps | Leaflet, OpenStreetMap |
+| Frontend | React 19, Vite, Tailwind CSS, React Router |
+| 3D and vision | Three.js, React Three Fiber, MediaPipe Tasks Vision |
+| Maps | Leaflet, OpenStreetMap data, CARTO tiles |
 | Backend | Python, FastAPI, SQLAlchemy |
-| Database | PostgreSQL (Neon), SQLite locally |
-| Authentication | JWT, bcrypt |
-| Hosting | Vercel (frontend), Render (backend) |
+| Database | PostgreSQL (Neon); SQLite for local development |
+| Auth | JWT, bcrypt |
+| Hosting | Vercel and Render |
 
-## 📁 Project structure
+## Local setup
 
-```text
-frontend/src/      main.jsx, api.js, Workout.jsx, Run.jsx, Avatar.jsx,
-                   Journey.jsx, Extras.jsx, Friends.jsx, Guide.jsx, Menu.jsx
-backend/           main.py, db.py, features.py, coach.py, social.py,
-                   test_api.py, test_coach.py
-```
-
-## ⚙️ Local setup
-
-You need Node.js, Python 3.10+ and a Sarvam API key for voice and AI features.
+You need Git, Python 3.10+, Node.js 20.19+ or 22.12+, and a [Sarvam API key](https://dashboard.sarvam.ai) for the coach.
 
 ```bash
 git clone https://github.com/Naseer1708/FitVerse.git
-cd FitVerse
+cd FitVerse/backend
+python -m venv .venv
 ```
 
-Backend (PowerShell):
+Activate the environment:
 
-```powershell
-cd backend
+```bash
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # macOS or Linux
+```
+
+Copy `.env.example` to `.env` and set:
+
+```
+SARVAM_API_KEY=your_key
+SECRET_KEY=a_random_string_of_at_least_32_characters
+CORS_ORIGINS=http://localhost:5173
+DATABASE_URL=
+```
+
+For local SQLite, **delete the `DATABASE_URL` line**. For PostgreSQL, set it to your connection string. Then run:
+
+```bash
 python -m pip install -r requirements.txt
-$env:SARVAM_API_KEY="your-key"
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --reload --env-file .env
 ```
 
-On macOS or Linux, use `export SARVAM_API_KEY="your-key"`. Without `DATABASE_URL`, a local SQLite database is used. API docs are at http://localhost:8000/docs.
-
-Frontend, in a second terminal:
+In a second terminal, from the `FitVerse` folder:
 
 ```bash
 cd frontend
@@ -93,9 +86,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173. Allow camera, microphone and location access when you use those features.
 
-## 🧪 Tests
+## Tests
 
 From `backend`:
 
@@ -104,34 +97,27 @@ python test_api.py
 python test_coach.py
 ```
 
-`test_coach.py` uses a fake Sarvam, so it needs no API key.
+The tests need no Sarvam key. Don't run them with `DATABASE_URL` pointing at your live database.
 
-## 🌐 Deployment
+## Deployment
 
-| Variable | Where | Purpose |
+| Variable | Set on | Value |
 |---|---|---|
 | `DATABASE_URL` | Backend | PostgreSQL connection string |
-| `SECRET_KEY` | Backend | JWT signing key, 32+ characters |
-| `SARVAM_API_KEY` | Backend | Sarvam access |
-| `CORS_ORIGINS` | Backend | Frontend URL |
-| `VITE_API_URL` | Frontend | Backend URL |
+| `SECRET_KEY` | Backend | Random string, 32+ characters |
+| `SARVAM_API_KEY` | Backend | Sarvam key |
+| `CORS_ORIGINS` | Backend | Frontend URL, no trailing slash |
+| `VITE_API_URL` | Frontend | Backend URL, no trailing slash |
 
-See `DEPLOY.md` for steps.
+See [DEPLOY.md](DEPLOY.md) for more.
 
-## 🔐 Security
+## Known limitations
 
-- Passwords are hashed and API routes for user data require login.
-- The Sarvam key stays on the backend.
-- The AI coach cannot write to the database.
-- Never commit `.env` files, credentials or API keys.
+- Rep counts and GPS points come from the browser and can be faked.
+- Rate limits are held in memory and reset when the server restarts.
+- Run tracking needs the screen to stay open.
+- Calorie figures are rough estimates, not medical advice.
 
-## 🔮 Roadmap
+## Roadmap
 
-- UI redesign and Avatar Studio with saved customization
-- MapLibre and MapTiler outdoor map
-- Mayura translation and a language selector
-- Sarvam Vision for nutrition labels
-- More exercises and form feedback
-- Friend challenges, achievements and notifications
-
-**Your Body. Your Avatar. Your Arena.**
+Live rivalries, virtual gym, Weekly Clash, more exercises, richer avatar models, notifications, password reset and database migrations.
