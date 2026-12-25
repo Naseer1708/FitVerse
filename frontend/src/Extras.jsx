@@ -34,6 +34,9 @@ export default function Extras({ tick, onSaved, show }) {
       <form onSubmit={submit(b => api('/voice/coach-response', b).then(play).catch(fail))}>
         <input className="field" name="text" required placeholder="Or type: what is my score?" /></form>
       {coach && <p>You: {coach.heard}<br />Coach: {coach.reply}</p>}
+      {coach?.actions?.map(a => a.type === 'log'
+        ? <button key="log" className="btn" onClick={() => { setCoach({ ...coach, actions: [] }); log({ kind: a.kind, name: a.name, amount: a.amount }) }}>Confirm: log {a.name}, {a.amount} {a.kind === 'water' ? 'ml' : 'kcal'}</button>
+        : <p key="workout">Open Workout, choose {a.exercise} and start the camera.</p>)}
     </section>}
     {show === 'food' && <section className="mt-8 space-y-3"><h2 className="text-xl">Food and water today</h2>
       {today && <p>{today.food_kcal} kcal eaten, {today.water_ml} ml water</p>}

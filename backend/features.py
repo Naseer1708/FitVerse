@@ -66,6 +66,7 @@ def haversine(a, b):
     lat2, lon2 = math.radians(b[0]), math.radians(b[1])
     dlat, dlon = lat2 - lat1, lon2 - lon1
     h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    h = min(1.0, max(0.0, h))
     return 6371000 * 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h))
 
 @router.post("/runs", status_code=201)
@@ -77,6 +78,8 @@ def save_run(body: RunIn, u=Depends(current_user), db=Depends(get_db)):
         if len(point) < 3:
             raise HTTPException(422, "Each route point needs latitude, longitude, and timestamp")
         lat, lon, timestamp = point[:3]
+        if not all(math.isfinite(value) for value in (lat, lon, timestamp)):
+            raise HTTPException(422, "Invalid route coordinates or timestamp")
         if not -90 <= lat <= 90 or not -180 <= lon <= 180:
             raise HTTPException(422, "Invalid route coordinates")
         timestamps.append(timestamp)
@@ -126,15 +129,23 @@ def reply_to(text, u, db):
     return "Ask me about your score, rank, calories, or starting a workout."
 
 def answer(text, u, db):
-    reply = reply_to(text, u, db)
+    from coach import think
+    actions = []
     try:
-        payload = sarvam("text-to-speech", json={"text": reply, "target_language_code": "en-IN",
+        if not text.strip(): raise ValueError
+        reply, actions = think(text, u, db)
+    except (HTTPException, ValueError, KeyError, IndexError, TypeError):
+        reply = reply_to(text, u, db)  # basic offline answers
+    lang = next((code for lo, hi, code in ((0x900, 0x97f, "hi-IN"), (0xb80, 0xbff, "ta-IN"), (0xc00, 0xc7f, "te-IN"),
+                 (0xc80, 0xcff, "kn-IN"), (0xd00, 0xd7f, "ml-IN")) if any(lo <= ord(c) <= hi for c in reply)), "en-IN")
+    try:
+        payload = sarvam("text-to-speech", json={"text": reply, "target_language_code": lang,
                        "model": "bulbul:v4-flash", "speaker": "ishita_enhi_companion"})
         audios = payload.get("audios") if isinstance(payload, dict) else None
         audio = audios[0] if audios else None
     except (HTTPException, KeyError, IndexError, TypeError):
         audio = None
-    return {"heard": text, "reply": reply, "audio": audio}
+    return {"heard": text, "reply": reply, "audio": audio, "actions": actions}
 
 class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=300)
@@ -151,6 +162,6 @@ def transcribe(file: UploadFile, u=Depends(current_user), db=Depends(get_db)):
     data = file.file.read(2_000_001)
     if len(data) > 2_000_000: raise HTTPException(413, "Recording is too long")
     out = sarvam("speech-to-text", files={"file": ("speech." + kind.split("/")[-1], data, kind)},
-                 data={"model": "saaras:v4", "mode": "translate"})
+                 data={"model": "saaras:v4", "mode": "codemix"})
     transcript = out.get("transcript", "") if isinstance(out, dict) else ""
     return answer(transcript or "", u, db)
