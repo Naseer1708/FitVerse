@@ -20,6 +20,9 @@ The backend may take a short while to answer the first request after being idle.
 - **Food and water:** daily logging.
 - **Interface:** animated front page and a scroll-driven 3D gym dashboard.
 
+- **Competitions:** a Weekly Clash every Sunday, 6 to 9 AM IST, plus admin-scheduled events with countdowns and live standings.
+- **Label scanner:** reads a food label and lets you check the values before saving.
+
 ## Sarvam AI
 
 | Product | Model | Used for |
@@ -27,9 +30,11 @@ The backend may take a short while to answer the first request after being idle.
 | Saaras | `saaras:v4` | Speech to text, including mixed-language speech |
 | Bulbul | `bulbul:v4-flash` | Spoken coach replies |
 | Sarvam 105B | `sarvam-105b-conversations` | Understanding requests and tool calling |
+| Document AI | Document Intelligence | Reading nutrition labels |
+| Sarvam Translate | `sarvam-translate:v1` | Text replies in eight more languages |
 | Mayura | `mayura:v1` | Translating replies into the chosen language |
 
-**Selectable reply languages:** English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. Text and voice support can differ by language.
+**Selectable reply languages:** English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. Text only: Assamese, Urdu, Nepali, Konkani, Maithili, Sindhi, Sanskrit and Dogri. Text and voice support can differ by language.
 
 The coach cannot write to the database, and it only sees the logged-in user's data. If Sarvam chat fails, basic keyword replies are used.
 
@@ -120,4 +125,4 @@ See [DEPLOY.md](DEPLOY.md) for more.
 
 ## Roadmap
 
-Live rivalries, virtual gym, Weekly Clash, more exercises, richer avatar models, notifications, password reset and database migrations.
+Live head-to-head rivalries, virtual gym, more exercises, richer avatar models, notifications, password reset and database migrations.
