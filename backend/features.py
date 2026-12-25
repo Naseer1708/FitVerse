@@ -128,19 +128,31 @@ def reply_to(text, u, db):
     if "start" in t or "workout" in t: return "Choose your exercise and press start camera. Let's begin!"
     return "Ask me about your score, rank, calories, or starting a workout."
 
-def answer(text, u, db):
+LANGS = ("auto", "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN")
+
+def answer(text, u, db, language="auto"):
     from coach import think
     actions = []
     try:
         if not text.strip(): raise ValueError
-        reply, actions = think(text, u, db)
+        reply, actions = think(text if language == "auto" else text + "\n(Answer in English.)", u, db)
     except (HTTPException, ValueError, KeyError, IndexError, TypeError):
         reply = reply_to(text, u, db)  # basic offline answers
     lang = next((code for lo, hi, code in ((0x900, 0x97f, "hi-IN"), (0xb80, 0xbff, "ta-IN"), (0xc00, 0xc7f, "te-IN"),
                  (0xc80, 0xcff, "kn-IN"), (0xd00, 0xd7f, "ml-IN")) if any(lo <= ord(c) <= hi for c in reply)), "en-IN")
+    if language not in ("auto", "en-IN"):  # Mayura translates the English reply
+        try:
+            reply = sarvam("translate", json={"input": reply[:1000], "source_language_code": "en-IN",
+                           "target_language_code": language, "model": "mayura:v1"})["translated_text"]
+            lang = language
+        except (HTTPException, KeyError, TypeError):
+            lang = "en-IN"
+    elif language == "en-IN":
+        lang = "en-IN"
+    voice = {"text": reply[:1000], "target_language_code": lang, "model": "bulbul:v4-flash"}
+    if lang in ("en-IN", "hi-IN"): voice["speaker"] = "ishita_enhi_companion"
     try:
-        payload = sarvam("text-to-speech", json={"text": reply, "target_language_code": lang,
-                       "model": "bulbul:v4-flash", "speaker": "ishita_enhi_companion"})
+        payload = sarvam("text-to-speech", json=voice)
         audios = payload.get("audios") if isinstance(payload, dict) else None
         audio = audios[0] if audios else None
     except (HTTPException, KeyError, IndexError, TypeError):
@@ -149,14 +161,15 @@ def answer(text, u, db):
 
 class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=300)
+    language: Literal[LANGS] = "auto"
 
 @router.post("/voice/coach-response")
 def coach(body: Ask, u=Depends(current_user), db=Depends(get_db)):
     limit(f"voice:{u.id}", 15, 60)
-    return answer(body.text, u, db)
+    return answer(body.text, u, db, body.language)
 
 @router.post("/voice/transcribe")
-def transcribe(file: UploadFile, u=Depends(current_user), db=Depends(get_db)):
+def transcribe(file: UploadFile, language: Literal[LANGS] = "auto", u=Depends(current_user), db=Depends(get_db)):
     limit(f"voice:{u.id}", 15, 60)
     kind = (file.content_type or "audio/webm").split(";")[0]
     data = file.file.read(2_000_001)
@@ -164,4 +177,4 @@ def transcribe(file: UploadFile, u=Depends(current_user), db=Depends(get_db)):
     out = sarvam("speech-to-text", files={"file": ("speech." + kind.split("/")[-1], data, kind)},
                  data={"model": "saaras:v4", "mode": "codemix"})
     transcript = out.get("transcript", "") if isinstance(out, dict) else ""
-    return answer(transcript or "", u, db)
+    return answer(transcript or "", u, db, language)

@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import './fx'
+import Landing from './Landing'
 import Menu from './Menu'
 import Journey from './Journey'
 import { HashRouter, NavLink, Routes, Route, Navigate, useLocation } from 'react-router-dom'
@@ -108,6 +110,6 @@ function App() {
     sessionStorage.removeItem('token'); setUser(null)
   }
   if (loading) return <p className="p-6">Loading…</p>
-  return user ? <Dashboard user={user} onLogout={logout} /> : <Auth onDone={setUser} />
+  return user ? <Dashboard user={user} onLogout={logout} /> : <Landing><Auth onDone={setUser} /></Landing>
 }
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>)

@@ -15,3 +15,14 @@ r = t.c.post("/voice/coach-response", json={"text": "log 500 ml water"}, headers
 assert r["actions"] == [{"type": "log", "kind": "water", "name": "Water", "amount": 500}], r
 assert t.c.get("/today", headers=t.h).json()["water_ml"] == before  # nothing written without confirmation
 print("Coach tests passed")
+
+# Mayura: a chosen language is translated before speech
+def fake_lang(path, **kw):
+    if path == "translate": return {"translated_text": "বাংলা"}
+    if path == "text-to-speech": return {"audios": [kw["json"]["target_language_code"]]}
+    raise KeyError(path)
+f.sarvam = fake_lang
+f.reply_to = lambda *a: "hello"
+out = f.answer("hi", None, None, "bn-IN")
+assert out["reply"] == "বাংলা" and out["audio"] == "bn-IN"
+print("Language test passed")
