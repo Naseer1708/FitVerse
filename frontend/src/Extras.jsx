@@ -45,7 +45,7 @@ export default function Extras({ tick, onSaved, show }) {
     </section>}
     {show === 'board' && <section className="mt-8"><h2 className="text-xl">Global leaderboard</h2>
       {board && <><p>Your rank: {board.me.rank}</p><ol>{board.top.map(r =>
-        <li key={r.rank} className={r.me ? 'text-[#ffc44d]' : ''}>{r.rank}. {r.username}, {r.country}: {r.score}{r.rank === 1 && r.score > 0 && ' 🏆 The Conqueror'}</li>)}</ol></>}
+        <li key={r.rank} className={r.me ? 'text-[#6d3df2]' : ''}>{r.rank}. {r.username}, {r.country}: {r.score}{r.rank === 1 && r.score > 0 && ' 🏆 The Conqueror'}</li>)}</ol></>}
     </section>}
   </>)
 }

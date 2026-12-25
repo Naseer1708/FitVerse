@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
-import { HashRouter, NavLink, Routes, Route, Navigate } from 'react-router-dom'
+import Menu from './Menu'
+import { HashRouter, NavLink, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Run from './Run'
 import Friends from './Friends'
 import Workout from './Workout'
@@ -46,10 +47,9 @@ function Auth({ onDone }) {
 }
 
 const TIERS = ['Beginner', 'Active', 'Fit', 'Athletic', 'Elite']
-const PAGES = [['', 'Dashboard'], ['workout', 'Workout'], ['run', 'Outdoor run'], ['coach', 'AI coach'], ['food', 'Nutrition'], ['friends', 'Friends'], ['board', 'Leaderboard']]
 
 function Stat({ label, value, gold }) {
-  return <div className="panel"><p className={`num text-3xl ${gold ? 'text-[#ffc44d]' : ''}`}>{value}</p><p className="text-sm text-[#8e9ac7]">{label}</p></div>
+  return <div className="panel"><p className={`num text-3xl ${gold ? 'text-[#6d3df2]' : ''}`}>{value}</p><p className="text-sm text-[#66628a]">{label}</p></div>
 }
 
 function Home({ user, tick, saved }) {
@@ -62,25 +62,35 @@ function Home({ user, tick, saved }) {
   const { stats, me, mine, users } = d
   const tier = Math.min(4, Math.floor(me.score / 250)), top = Math.max(1, mine.squat, mine.pushup, mine.curl)
   return (<>
-    <header className="mb-4"><h1 className="text-3xl font-bold">Welcome back, {user.username}</h1><p className="text-[#8e9ac7]">Your body. Your avatar. Your arena.</p></header>
-    <div className="grid lg:grid-cols-[1fr_1.4fr_1fr] gap-4">
-      <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 order-2 lg:order-1">
-        <Stat label="Fitness score" value={me.score} gold /><Stat label="Global rank" value={'#' + me.rank} gold />
-        <Stat label="Day streak" value={mine.streak} /><Stat label="Workouts" value={stats.workouts} /></div>
-      <div className="panel order-1 lg:order-2 flex flex-col">
-        <p className="num text-xl text-center">{TIERS[tier]} tier</p>
+    <header className="mb-4"><h1 className="text-3xl font-bold">Welcome back, {user.username}</h1><p className="text-[#66628a]">Your body. Your avatar. Your arena.</p></header>
+    <div className="grid lg:grid-cols-2 gap-4">
+      <div className="stage p-4 flex flex-col text-center">
+        <p className="num text-2xl">{TIERS[tier]} tier</p>
         <div className="h-96"><Avatar gender={user.gender} /></div>
-        {tier < 4 && <><progress className="w-full" value={me.score % 250} max="250" /><p className="text-sm text-center">{250 - me.score % 250} points to {TIERS[tier + 1]}</p></>}
-        <NavLink to="/workout" className="btn text-center mt-3">Start workout</NavLink></div>
-      <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 order-3">
+        {tier < 4 && <><progress className="w-full" value={me.score % 250} max="250" /><p className="text-sm my-1">{250 - me.score % 250} points to {TIERS[tier + 1]}</p></>}
+        <NavLink to="/workout" className="btn mt-2">Start workout</NavLink></div>
+      <div className="grid grid-cols-2 gap-3 content-start">
+        <Stat label="Fitness score" value={me.score} gold /><Stat label="Global rank" value={'#' + me.rank} gold />
+        <Stat label="Day streak" value={mine.streak} /><Stat label="Workouts" value={stats.workouts} />
         <Stat label="Repetitions" value={stats.reps} /><Stat label="Active minutes" value={stats.minutes} />
         <Stat label="Est. calories burned" value={stats.calories_burned} />
-        <div className="panel"><h2>Reps by exercise</h2>{[['Squats', mine.squat], ['Push-ups', mine.pushup], ['Curls', mine.curl]].map(([n, v]) =>
+        <div className="panel col-span-2"><h2>Reps by exercise</h2>{[['Squats', mine.squat], ['Push-ups', mine.pushup], ['Curls', mine.curl]].map(([n, v]) =>
           <label key={n} className="block text-sm mt-2">{n}: {v}<progress className="w-full" value={v} max={top} /></label>)}</div></div>
     </div>
+    <Menu />
     <div className="mt-4"><Extras show="today" tick={tick} onSaved={saved} /></div>
     {users && <section className="mt-4"><h2>Registered users (admin)</h2><ul>{users.map(u => <li key={u.id} className="break-all">{u.username}, {u.email}, {u.country} ({u.role})</li>)}</ul></section>}
   </>)
+}
+
+function Shell({ children, onLogout }) {
+  const { pathname } = useLocation()
+  return (
+    <main className="content" key={pathname}>
+      <header className="flex justify-between items-center mb-3"><NavLink to="/" className="logo">FITVERSE</NavLink>
+        <button className="btn" onClick={onLogout}>Log out</button></header>
+      {pathname !== '/' && <Menu />}{children}
+    </main>)
 }
 
 function Dashboard({ user, onLogout }) {
@@ -88,11 +98,7 @@ function Dashboard({ user, onLogout }) {
   const saved = () => setTick(t => t + 1)
   const extra = show => <Extras key={show} show={show} tick={tick} onSaved={saved} />
   return (
-    <HashRouter><div className="shell">
-      <nav aria-label="Main"><span className="logo hidden min-[900px]:block mb-4 px-2">FITVERSE</span>
-        {PAGES.map(([p, n]) => <NavLink key={p} to={'/' + p} end>{n}</NavLink>)}
-        <button className="px-3 text-left min-[900px]:mt-auto whitespace-nowrap cursor-pointer" onClick={onLogout}>Log out</button></nav>
-      <main className="content"><Routes>
+    <HashRouter><Shell onLogout={onLogout}><Routes>
         <Route path="/" element={<Home user={user} tick={tick} saved={saved} />} />
         <Route path="/workout" element={<Workout onSaved={saved} gender={user.gender} />} />
         <Route path="/run" element={<Run />} />
@@ -101,8 +107,7 @@ function Dashboard({ user, onLogout }) {
         <Route path="/board" element={extra('board')} />
         <Route path="/friends" element={<Friends tick={tick} />} />
         <Route path="*" element={<Navigate to="/" />} />
-      </Routes></main>
-    </div></HashRouter>)
+      </Routes></Shell></HashRouter>)
 }
 
 function App() {

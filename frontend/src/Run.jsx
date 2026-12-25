@@ -49,6 +49,6 @@ export default function Run() {
         {state !== 'idle' && <button className="btn" onClick={finish}>Finish</button>}
       </div>
       <p>Keep this screen open while you run. Your route is visible only to you.</p>
-      <ul>{history.map(h => <li key={h.id}>{new Date(h.date).toLocaleDateString()}: {(h.metres / 1000).toFixed(2)} km, {h.metres > 0 ? (h.seconds / 60 / (h.metres / 1000)).toFixed(1) : '0.0'} min/km</li>)}</ul>
+      <ul>{history.map(h => <li key={h.id}>{new Date(h.date).toLocaleDateString()}: {(h.metres / 1000).toFixed(2)} km, {(h.seconds / 60 / (h.metres / 1000)).toFixed(1)} min/km</li>)}</ul>
     </section>)
 }

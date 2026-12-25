@@ -15,7 +15,7 @@ export default function Friends({ tick }) {
         <input className="field" name="username" required placeholder="Friend’s username" /><button className="btn">Send request</button></form>
       {msg && <p role="alert" className="text-red-400">{msg}</p>}
       {data && !data.friends.length && <p>No friends yet. Send a request by username.</p>}
-      {data?.friends.map(f => <div key={f.id} className="border-t border-[#2b3766] pt-3">
+      {data?.friends.map(f => <div key={f.id} className="border-t border-[#e6e0f5] pt-3">
         <strong>{f.username}</strong> {!f.accepted && (f.incoming ? 'wants to be friends' : 'has not replied yet')}
         {f.stats && <table className="w-full text-left"><thead><tr><th /><th>You</th><th>{f.username}</th></tr></thead>
           <tbody>{Object.entries(rows).map(([k, label]) => <tr key={k}><th>{label}</th><td>{data.me[k]}</td><td>{f.stats[k]}</td></tr>)}</tbody></table>}

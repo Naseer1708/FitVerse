@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FilesetResolver, PoseLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import { api } from './api'
 import Avatar from './Avatar'
+import Guide from './Guide'
 
 // joints: [left triple, right triple]; rep = angle goes past "bend", then back past "open"
 const EX = {
@@ -85,9 +86,10 @@ export default function Workout({ onSaved, gender }) {
       <select className="field" value={ex} disabled={ui.on} onChange={e => setEx(e.target.value)}>
         {Object.entries(EX).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select>
       <p>{EX[ex].tip} Video stays on your device.</p>
+      {!ui.on && <Guide ex={ex} gender={gender} />}
       <div className="grid md:grid-cols-2 gap-3"><div className="relative self-start"><video ref={video} muted playsInline className="w-full" />
         <canvas ref={canvas} className="absolute inset-0 w-full h-full" /></div>
-        <div className="h-96 rounded-xl bg-black/30"><Avatar gender={gender} pose={pose} /></div></div>
+        <div className="h-96 stage"><Avatar gender={gender} pose={pose} /></div></div>
       <p className="num text-3xl">{ui.reps} reps, {ui.secs}s</p><p role="status">{ui.msg}</p>
       <button className="btn" onClick={ui.on ? finish : start}>{ui.on ? 'Finish and save' : 'Start camera'}</button>
     </section>)
