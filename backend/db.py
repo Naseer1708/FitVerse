@@ -104,3 +104,24 @@ class Moderation(Base):
     __tablename__ = "moderation"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     blocked: Mapped[bool] = mapped_column(default=False)
+
+class Presence(Base):
+    __tablename__ = "presence"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    seen_at: Mapped[datetime]
+    invite: Mapped[int | None]
+
+class Lobby(Base):
+    __tablename__ = "lobbies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercise: Mapped[str] = mapped_column(String(10))
+    public: Mapped[bool]
+    starts_at: Mapped[datetime | None]
+
+class Member(Base):
+    __tablename__ = "lobby_members"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    lobby_id: Mapped[int] = mapped_column(index=True)
+    reps: Mapped[int] = mapped_column(default=0)
+    seen_at: Mapped[datetime]
+    joined_at: Mapped[datetime] = mapped_column(default=now)

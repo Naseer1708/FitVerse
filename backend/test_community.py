@@ -21,7 +21,21 @@ assert c.post("/admin/users/2", json={"action": "block"}, headers=a).status_code
 assert c.get("/chat", headers=b).status_code == 403
 assert c.post("/auth/login", json={"email": "user2@example.com", "password": "secret123"}).status_code == 403
 c.post("/auth/forgot", json={"email": "boss@example.com"})
-code = sent[-1][2].split()[3].rstrip(".")
-assert c.post("/auth/reset", json={"email": "boss@example.com", "code": code, "password": "newpass123"}).status_code == 200
-assert c.post("/auth/reset", json={"email": "boss@example.com", "code": code, "password": "newpass456"}).status_code == 400
+code = sent[-1][2].split("#reset=")[1].split()[0]
+assert c.post("/auth/reset", json={"token": code, "password": "newpass123"}).status_code == 200
+assert c.post("/auth/reset", json={"token": code, "password": "newpass456"}).status_code == 400
 print("Community and reset tests passed")
+
+a = {"Authorization": "Bearer " + c.post("/auth/login", json={"email": "boss@example.com", "password": "newpass123"}).json()["token"]}
+d = signup("user3")
+assert c.post("/friends/requests", json={"username": "user3"}, headers=a).status_code == 201
+fid = c.get("/friends", headers=d).json()["friends"][0]["id"]
+c.post(f"/friends/requests/{fid}/accept", headers=d); c.post("/presence", headers=d)
+lob = c.post("/party", json={"exercise": "squat", "public": False}, headers=a).json()
+assert c.post(f"/party/{lob['id']}/join", headers=d).status_code == 403
+assert c.post(f"/party/{lob['id']}/invite", json={"username": "user3"}, headers=a).status_code == 200
+assert len(c.post(f"/party/{lob['id']}/join", headers=d).json()["members"]) == 2
+assert c.post(f"/party/{lob['id']}/start", headers=d).status_code == 403
+assert c.post(f"/party/{lob['id']}/start", headers=a).json()["countdown"] > 0
+assert len(c.get("/week", headers=a).json()["days"]) == 7
+print("Party tests passed")

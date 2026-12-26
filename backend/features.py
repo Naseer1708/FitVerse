@@ -223,3 +223,13 @@ def streak(u=Depends(current_user), db=Depends(get_db)):
     today = (now() + ist).date()
     current = run if days and (today - days[-1]).days <= 1 else 0
     return {"current": current, "longest": longest, "days": [d.isoformat() for d in days[-30:]]}
+
+@router.get("/week")
+def week(u=Depends(current_user), db=Depends(get_db)):
+    ist = timedelta(hours=5, minutes=30)
+    days = [((now() + ist) - timedelta(days=i)).date() for i in range(6, -1, -1)]
+    reps, kinds = dict.fromkeys(days, 0), {"squat": 0, "pushup": 0, "curl": 0}
+    for w in db.scalars(select(Workout).where(Workout.user_id == u.id, Workout.created_at > now() - timedelta(days=8))):
+        d = (w.created_at + ist).date()
+        if d in reps: reps[d] += w.reps; kinds[w.exercise] = kinds.get(w.exercise, 0) + w.reps
+    return {"days": [{"day": d.strftime("%a"), "reps": n} for d, n in reps.items()], "kinds": kinds}

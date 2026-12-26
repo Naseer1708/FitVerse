@@ -57,3 +57,12 @@ def send(to: str, subject: str, text: str) -> bool:
     except httpx.HTTPError:
         logger.exception("Brevo email delivery failed.")
         return False
+
+if __name__ == "__main__":  # python mailer.py you@example.com  -> shows why email fails
+    import sys
+    from pathlib import Path
+    for line in Path(__file__).with_name(".env").read_text().splitlines():
+        k, sep, v = line.partition("=")
+        if sep: os.environ.setdefault(k.strip(), v.strip())
+    logging.basicConfig(level=logging.INFO)
+    print("Sent" if send(sys.argv[1], "FitVerse test", "Email works.") else "Failed: read the error above")

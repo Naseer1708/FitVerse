@@ -71,8 +71,8 @@ assert c.get("/streak", headers=h).json()["current"] == 1; print("Streak test pa
 import mailer, jwt as _j
 sent = []; mailer.send = lambda *a: sent.append(a)
 c.post("/auth/forgot", json={"email": "r@example.com"})
-code = sent[0][2].split()[3].rstrip(".")
-body_ = {"email": "r@example.com", "code": code, "password": "newpass123"}
+tok = sent[0][2].split("#reset=")[1].split()[0]
+body_ = {"token": tok, "password": "newpass123"}
 assert c.post("/auth/reset", json=body_).status_code == 200
 assert c.post("/auth/reset", json=body_).status_code == 400
 hb = {"Authorization": "Bearer " + c.post("/auth/login", json={"email": "r@example.com", "password": "newpass123"}).json()["token"]}
