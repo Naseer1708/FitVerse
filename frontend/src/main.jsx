@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import Rivalry from './Rivalry'
 import Streak from './Streak'
 import Events, { NextEvent } from './Events'
 import Scan from './Scan'
@@ -22,6 +23,16 @@ function Auth({ onDone }) {
   const [isNew, setNew] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [token, setToken] = useState(() => location.hash.startsWith('#reset=') ? location.hash.slice(7) : '')
+  const [forgot, setForgot] = useState(false), [note, setNote] = useState('')
+  async function recover(e) {
+    e.preventDefault(); setBusy(true); setNote('')
+    try {
+      const out = await api(token ? '/auth/reset' : '/auth/forgot', { ...Object.fromEntries(new FormData(e.target)), ...(token && { token }) })
+      setNote(out.message); if (token) { history.replaceState(null, '', location.pathname); setToken(''); setForgot(false) }
+    } catch (err) { setNote(err.message) }
+    setBusy(false)
+  }
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('')
     try {
@@ -32,6 +43,11 @@ function Auth({ onDone }) {
   }
   const input = (name, type, label, extra) => (
     <label className="block text-sm">{label}<input className="field mt-1" name={name} type={type} required {...extra} /></label>)
+  if (token || forgot) return (
+    <main className="max-w-md mx-auto my-10 panel space-y-4"><h2>{token ? 'Choose a new password' : 'Forgot password'}</h2>
+      <form onSubmit={recover} className="space-y-3">{token ? input('password', 'password', 'New password', { minLength: 8 }) : input('email', 'email', 'Email')}
+        <button className="btn w-full" disabled={busy}>{token ? 'Save password' : 'Email me a link'}</button></form>
+      <p role="status">{note}</p><button className="underline" onClick={() => { setForgot(false); setToken(''); setNote('') }}>Back to log in</button></main>)
   return (
     <main className="max-w-md mx-auto my-10 panel space-y-4">
       <h1 className="logo" style={{ fontSize: '3rem' }}>FITVERSE</h1>
@@ -49,6 +65,8 @@ function Auth({ onDone }) {
         {error && <p role="alert" className="text-red-400">{error}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? 'Please wait…' : isNew ? 'Create account' : 'Log in'}</button>
       </form>
+      {note && <p role="status">{note}</p>}
+      {!isNew && <button className="underline block" onClick={() => { setForgot(true); setNote('') }}>Forgot password?</button>}
       <button className="underline" onClick={() => { setNew(!isNew); setError('') }}>
         {isNew ? 'I already have an account' : 'Create a new account'}</button>
     </main>)
@@ -108,6 +126,7 @@ function Dashboard({ user, onLogout }) {
         <Route path="/workout" element={<Workout onSaved={saved} gender={user.gender} />} />
         <Route path="/studio" element={<Studio gender={user.gender} />} />
         <Route path="/events" element={<Events user={user} />} />
+        <Route path="/rivalry" element={<Rivalry user={user} onSaved={saved} />} />
         <Route path="/run" element={<Run />} />
         <Route path="/coach" element={extra('coach')} />
         <Route path="/food" element={<>{extra('food')}<Scan onSaved={saved} /></>} />

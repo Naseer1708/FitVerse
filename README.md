@@ -12,7 +12,7 @@ The backend may take a short while to answer the first request after being idle.
 ## Features
 
 **Train**
-- **Camera workouts:** tap a card to start squats, push-ups or bicep curls. MediaPipe Pose counts reps while your avatar mirrors you full screen. The camera feed and skeleton stay hidden, and video never leaves your device.
+- **Camera workouts:** tap a card to start squats, push-ups or bicep curls. MediaPipe Pose counts reps while your avatar mirrors you full screen. A small, resizable camera window shows your skeleton; video never leaves your device.
 - **Outdoor run:** GPS route on an OpenFreeMap map, with distance, duration, pace, estimated calories and history.
 
 **Play**
@@ -20,6 +20,8 @@ The backend may take a short while to answer the first request after being idle.
 - **Avatar studio:** top, shorts, skin and headband colours, saved to your account.
 - **Daily streak:** flame, seven-day view, best streak and next milestone.
 - **Competitions:** a Weekly Clash every Sunday, 6 to 9 AM IST, plus admin-scheduled events with countdowns and standings.
+- **Quick Rivalry:** matches waiting players by closest score for a 60 to 120 second rep battle.
+- **Password reset and email alerts** for friend requests and new competitions.
 - **Social:** friend requests, stat comparison, leaderboard and daily challenges.
 
 **Fuel and coaching**
@@ -118,6 +120,8 @@ The tests need no Sarvam key. Don't run them with `DATABASE_URL` pointing at you
 | `SECRET_KEY` | Backend | Random string, 32+ characters |
 | `SARVAM_API_KEY` | Backend | Sarvam key |
 | `CORS_ORIGINS` | Backend | Frontend URL, no trailing slash |
+| `BREVO_API_KEY`, `MAIL_FROM` | Backend | Brevo API key and verified sender email |
+| `APP_URL` | Backend | Frontend URL, used in email links |
 | `VITE_API_URL` | Frontend | Backend URL, no trailing slash |
 
 See [DEPLOY.md](DEPLOY.md) for more.
@@ -126,10 +130,11 @@ See [DEPLOY.md](DEPLOY.md) for more.
 
 - Rep counts and GPS points come from the browser and can be faked.
 - Rate limits are held in memory and reset when the server restarts.
+- Rivalry reps are counted in the browser; the server only rejects impossible rates.
 - Run tracking needs the screen to stay open.
 - Push-up and curl counting need a side view.
 - Calorie figures are rough estimates, not medical advice.
 
 ## Roadmap
 
-Live head-to-head rivalries, virtual gym, more exercises, richer avatar models, notifications, password reset and database migrations.
+Rivalry over WebSockets, virtual gym, more exercises, richer avatar models, notifications, database migrations.

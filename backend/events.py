@@ -1,7 +1,8 @@
 """Competitions: the automatic Sunday Weekly Clash plus admin-scheduled events."""
 from datetime import datetime, timedelta, timezone
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException
+import mailer
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import func, select
 from db import Event, User, Workout, now
@@ -37,11 +38,13 @@ class EventIn(BaseModel):
     minutes: int = Field(ge=10, le=10080)
 
 @router.post("/admin/events", status_code=201)
-def create(body: EventIn, _=Depends(admin), db=Depends(get_db)):
+def create(body: EventIn, tasks: BackgroundTasks, _=Depends(admin), db=Depends(get_db)):
     start = body.starts_at.astimezone(timezone.utc)
     end = start + timedelta(minutes=body.minutes)
     if end <= now(): raise HTTPException(422, "That competition would already be over")
     db.add(Event(title=body.title, exercise=body.exercise, starts_at=start, ends_at=end)); db.commit()
+    for email in db.scalars(select(User.email).limit(200)):
+        tasks.add_task(mailer.send, email, f"New competition: {body.title}", f"Starts {start.astimezone(IST):%d %b, %I:%M %p} IST. {mailer.APP_URL}/#/events")
     return {"ok": True}
 
 @router.delete("/admin/events/{event_id}", status_code=204)

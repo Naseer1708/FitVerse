@@ -78,3 +78,16 @@ class Event(Base):
     exercise: Mapped[str] = mapped_column(String(10))
     starts_at: Mapped[datetime]
     ends_at: Mapped[datetime]
+
+class Duel(Base):
+    __tablename__ = "duels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercise: Mapped[str] = mapped_column(String(10))
+    seconds: Mapped[int]
+    p1: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    p2: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    s1: Mapped[int] = mapped_column(default=0)
+    s2: Mapped[int] = mapped_column(default=0)
+    starts_at: Mapped[datetime | None]
+    seen_at: Mapped[datetime]
+    created_at: Mapped[datetime] = mapped_column(default=now)

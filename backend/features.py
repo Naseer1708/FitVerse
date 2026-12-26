@@ -82,8 +82,20 @@ def save_run(body: RunIn, u=Depends(current_user), db=Depends(get_db)):
             raise HTTPException(422, "Invalid route coordinates or timestamp")
         if not -90 <= lat <= 90 or not -180 <= lon <= 180:
             raise HTTPException(422, "Invalid route coordinates")
+        if len(point) > 3:
+            try:
+                segment = int(point[3])
+            except (TypeError, ValueError, OverflowError):
+                raise HTTPException(422, "Invalid route segment")
+            if segment < 1 or segment != point[3]:
+                raise HTTPException(422, "Invalid route segment")
+        else:
+            segment = 1
+        if timestamp < 0:
+            raise HTTPException(422, "Invalid route timestamp")
+        if timestamps and timestamp < timestamps[-1]:
+            raise HTTPException(422, "Route timestamps must be in chronological order")
         timestamps.append(timestamp)
-        segment = int(point[3]) if len(point) > 3 else 1
         if previous and segment == previous[2]:
             distance = haversine(previous[:2], [lat, lon])
             elapsed = timestamp - previous[3]

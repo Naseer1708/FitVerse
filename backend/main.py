@@ -1,4 +1,6 @@
 import os, secrets, time
+from dotenv import load_dotenv
+load_dotenv()
 from datetime import date, timedelta
 from typing import Literal
 import bcrypt, jwt
@@ -129,3 +131,8 @@ from events import router as events  # noqa: E402
 from scan import router as scan  # noqa: E402
 app.include_router(events)
 app.include_router(scan)
+
+from reset import router as reset  # noqa: E402
+from rivalry import router as rivalry  # noqa: E402
+app.include_router(reset)
+app.include_router(rivalry)

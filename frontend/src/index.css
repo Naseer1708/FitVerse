@@ -150,3 +150,9 @@ h1,h2,h3,.logo { font-weight:900; }
 @keyframes pop { 40% { transform:scale(1.35); } } @keyframes wiggle { from { rotate:-6deg; } to { rotate:6deg; scale:1.08; } } @keyframes fall { to { top:110%; rotate:360deg; } }
 @media (prefers-reduced-motion:reduce) { .pick,.pick span,.flame,.count,.cheer i { animation:none!important; } }
 .chips { display:flex; flex-wrap:wrap; gap:.4rem; } .chips button { padding:.4rem .9rem; border-radius:99px; border:2px solid var(--line); background:#fff; cursor:pointer; font-weight:700; } .chips button[aria-pressed=true] { background:#7a1f2b; border-color:#7a1f2b; color:#fff; }
+.cam { position:absolute; right:.8rem; top:5rem; width:min(38vw,230px); border-radius:16px; overflow:hidden; border:2px solid #c9a44c; background:#000; z-index:2; }
+.cam.big { width:min(80vw,460px); } .cam.min { width:auto; } .cam.min .view { position:absolute; width:1px; height:1px; opacity:0; }
+.cam .view { position:relative; } .cam video { display:block; width:100%; } .cam canvas { position:absolute; inset:0; width:100%; height:100%; }
+.cam nav { display:flex; justify-content:space-between; gap:.6rem; padding:.3rem .6rem; font-size:.75rem; } .cam button { cursor:pointer; text-decoration:underline; }
+.versus { position:fixed; z-index:70; top:4.2rem; left:.6rem; display:flex; flex-direction:column; gap:.2rem; padding:.6rem 1rem; border-radius:16px; background:#000a; color:#fff; max-width:52vw; }
+.versus b { font-size:1.4rem; }

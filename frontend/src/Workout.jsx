@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import { FilesetResolver, PoseLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import { api } from './api'
 import Avatar from './Avatar'
 import Guide from './Guide'
@@ -15,9 +15,10 @@ const angle = (a, b, c) => {
   return d > 180 ? 360 - d : d
 }
 
-export default function Workout({ onSaved, gender }) {
+export default function Workout({ onSaved, gender, fixed, over, onReps }) {
+  const canvas = useRef(), [cam, setCam] = useState('')
   const video = useRef(), pose = useRef(null), live = useRef({ on: false })
-  const [ex, setEx] = useState(null)
+  const [ex, setEx] = useState(fixed || null)
   const [ui, setUi] = useState({ on: false, reps: 0, secs: 0, msg: '', done: 0 })
   const set = p => setUi(u => ({ ...u, ...p }))
   function stop() {
@@ -25,6 +26,8 @@ export default function Workout({ onSaved, gender }) {
     video.current?.srcObject?.getTracks().forEach(t => t.stop())
   }
   useEffect(() => stop, [])
+  useEffect(() => { if (over && live.current.on) finish() }, [over])
+  useEffect(() => { onReps?.(ui.reps) }, [ui.reps])
 
   async function start() {
     const s = live.current = { on: true, reps: 0, secs: 0, bent: false, smooth: null, lastRep: 0, prev: 0 }
@@ -42,6 +45,13 @@ export default function Workout({ onSaved, gender }) {
         const found = model.detectForVideo(v, now), p = found.landmarks[0], w = found.worldLandmarks[0]
         pose.current = w ? w.map((q, i) => { const o = pose.current?.[i] || q; return { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2, z: (o.z + q.z) / 2 } }) : null
         let msg = 'Step into the frame'
+        const c = canvas.current, g = c.getContext('2d')
+        c.width = v.videoWidth; c.height = v.videoHeight
+        if (p) {
+          const seen = p.map(q => q.visibility > .5 ? q : { ...q, x: -1, y: -1 }), draw = new DrawingUtils(g)
+          draw.drawConnectors(seen, PoseLandmarker.POSE_CONNECTIONS, { color: '#3ddc97', lineWidth: 4 })
+          draw.drawLandmarks(seen.filter(q => q.x >= 0), { color: '#ffd666', radius: 4 })
+        }
         if (p) {
           const vis = j => Math.min(...j.map(i => p[i].visibility))
           const j = cfg.joints.reduce((a, b) => vis(a) >= vis(b) ? a : b)
@@ -81,13 +91,15 @@ export default function Workout({ onSaved, gender }) {
 
   return (
     <div className="arena">
-      <video ref={video} muted playsInline className="ghost" />
+      <div className={`cam ${cam}`} style={{ display: ui.on ? '' : 'none' }}>
+        <div className="view"><video ref={video} muted playsInline /><canvas ref={canvas} /></div>
+        <nav><button onClick={() => setCam(cam === 'big' ? '' : 'big')}>{cam === 'big' ? 'Smaller' : 'Bigger'}</button><button onClick={() => setCam(cam === 'min' ? '' : 'min')}>{cam === 'min' ? 'Show camera' : 'Hide'}</button></nav></div>
       <div className="arena-stage"><Avatar gender={gender} pose={pose} demo={ui.on ? null : ex} /></div>
       <header><button className="chunk light" onClick={() => { stop(); setUi(u => ({ ...u, on: false })); setEx(null) }}>← Back</button>
         <b>{EX[ex].icon} {EX[ex].name}</b><span>{ui.on ? '● Camera on' : 'Demo'}</span></header>
       {ui.on && <div className="hud"><span key={ui.reps} className="count">{ui.reps}</span><small>reps · {ui.secs}s</small></div>}
       {ui.done > 0 && <div className="cheer" role="status">{['🎉', '⭐', '🔥', '💪', '🎊', '✨'].map((c, i) => <i key={i} style={{ left: `${8 + i * 16}%`, animationDelay: `${i * .15}s` }}>{c}</i>)}<b>+{ui.done} points!</b></div>}
-      <footer><p role="status">{ui.msg || (ui.on ? '' : EX[ex].tip + '. Your video stays hidden on this device.')}</p>
+      <footer><p role="status">{ui.msg || (ui.on ? '' : EX[ex].tip + '. Your video stays on this device.')}</p>
         <button className="chunk" onClick={ui.on ? finish : start}>{ui.on ? 'Finish' : 'Start workout'}</button></footer>
     </div>)
 }

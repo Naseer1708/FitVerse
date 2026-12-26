@@ -1,6 +1,7 @@
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+import mailer
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from db import Friendship, User, Workout, now
@@ -21,7 +22,7 @@ def stats(db, uid):
     return {"score": sum(by.values()), "streak": streak, **{k: by.get(k, 0) for k in ("squat", "pushup", "curl")}}
 
 class Invite(BaseModel):
-    username: str
+    username: str = Field(min_length=1, max_length=20)
 
 @router.get("/friends")
 def friends(u=Depends(current_user), db=Depends(get_db)):
@@ -34,7 +35,7 @@ def friends(u=Depends(current_user), db=Depends(get_db)):
     return {"me": stats(db, u.id), "friends": out}
 
 @router.post("/friends/requests", status_code=201)
-def invite(body: Invite, u=Depends(current_user), db=Depends(get_db)):
+def invite(body: Invite, tasks: BackgroundTasks, u=Depends(current_user), db=Depends(get_db)):
     limit(f"invite:{u.id}", 20, 3600)
     other = db.scalar(select(User).where(User.username == body.username.strip().lower()))
     if not other or other.id == u.id: raise HTTPException(404, "No other user with that username")
@@ -42,6 +43,7 @@ def invite(body: Invite, u=Depends(current_user), db=Depends(get_db)):
     db.add(Friendship(low_id=low, high_id=high, requested_by=u.id))
     try: db.commit()
     except IntegrityError: raise HTTPException(409, "You are already friends or a request is pending")
+    tasks.add_task(mailer.send, other.email, f"{u.username} wants to be your FitVerse friend", f"Accept or reject: {mailer.APP_URL}/#/friends")
     return {"ok": True}
 
 def mine(db, fid, u):

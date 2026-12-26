@@ -34,6 +34,8 @@ today = c.get("/today", headers=h).json()
 assert len(today["challenges"]) == 3
 assert c.post("/runs", json={"points": [[20.0, 78.0, 1000, 1], [20.001, 78.0, 1060, 1], [20.002, 78.0, 1120, 1]]}, headers=h).status_code == 201
 assert len(c.get("/runs", headers=h).json()) == 1
+assert c.post("/runs", json={"points": [[20.0, 78.0, 20], [20.001, 78.0, 10]]}, headers=h).status_code == 422
+assert c.post("/runs", json={"points": [[20.0, 78.0, 1, "bad"], [20.001, 78.0, 2, "bad"]]}, headers=h).status_code == 422
 os.environ.pop("SARVAM_API_KEY", None)
 assert c.post("/voice/coach-response", json={"text": "my score"}, headers=h).json()["audio"] is None
 print("Feature tests passed")
@@ -65,3 +67,16 @@ assert any(e["title"] == "Monday Munch" for e in c.get("/events", headers=h).jso
 assert c.post("/nutrition/scan", files={"file": ("a.txt", b"x", "text/plain")}, headers=h).status_code == 422
 print("Event tests passed")
 assert c.get("/streak", headers=h).json()["current"] == 1; print("Streak test passed")
+
+import mailer, jwt as _j
+sent = []; mailer.send = lambda *a: sent.append(a)
+c.post("/auth/forgot", json={"email": "r@example.com"})
+tok = sent[0][2].split("#reset=")[1].split()[0]
+assert c.post("/auth/reset", json={"token": tok, "password": "newpass123"}).status_code == 200
+assert c.post("/auth/reset", json={"token": tok, "password": "newpass456"}).status_code == 400
+hb = {"Authorization": "Bearer " + c.post("/auth/login", json={"email": "r@example.com", "password": "newpass123"}).json()["token"]}
+q = {"exercise": "squat", "seconds": 60}
+a = c.post("/duels", json=q, headers=h).json(); b = c.post("/duels", json=q, headers=hb).json()
+assert a["id"] == b["id"] and b["opponent"] == "asha_1"
+assert c.post(f"/duels/{a['id']}/score", json={"reps": 5}, headers=h).status_code == 409  # countdown
+print("Reset and rivalry tests passed")
