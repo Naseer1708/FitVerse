@@ -16,6 +16,9 @@ def read_document(data, ext):
             with zipfile.ZipFile(path, "w") as z: z.writestr("page." + ext, data)
         job = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"]).document_intelligence.create_job(language="en-IN", output_format="md")
         job.upload_file(path); job.start(); job.wait_until_complete(timeout=80)
+        import features as _f
+        _f.TELEMETRY["total_calls"] += 1
+        _f.TELEMETRY["by_product"]["docai"] = _f.TELEMETRY["by_product"].get("docai", 0) + 1
         out = job.download_output(os.path.join(folder, "out.zip"))
         with zipfile.ZipFile(out) as z:
             return "\n".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.endswith(".md"))[:6000]

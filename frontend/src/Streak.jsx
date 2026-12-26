@@ -12,7 +12,22 @@ export default function Streak({ tick }) {
   return (
     <div className="panel streak">
       <span className={`flame ${s.current ? 'lit' : ''}`}>🔥</span>
-      <div><b>{s.current}</b> day streak<small>Best {s.longest} · {next - s.current} to reach {next}</small><progress value={s.current} max={next} /></div>
-      <ol>{week.map(d => { const done = s.days.includes(iso(d)); return <li key={+d}>{d.toLocaleDateString('en', { weekday: 'narrow', timeZone: 'Asia/Kolkata' })}<i className={done ? 'done' : ''}>{done ? '✓' : ''}</i></li> })}</ol>
-    </div>)
+      <div className="min-w-[180px] flex-1 max-w-sm">
+        <div className="flex items-baseline gap-2"><b>{s.current}</b><span className="font-bold text-ink-soft">day streak</span></div>
+        <small className="mb-2">Best {s.longest} · {Math.max(0, next - s.current)} days to reach {next}</small>
+        <progress value={s.current} max={next} />
+      </div>
+      <ol>
+        {week.map(d => {
+          const done = s.days.includes(iso(d))
+          return (
+            <li key={+d}>
+              {d.toLocaleDateString('en', { weekday: 'narrow', timeZone: 'Asia/Kolkata' })}
+              <i className={done ? 'done' : ''}>{done ? '✓' : ''}</i>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
 }

@@ -42,15 +42,18 @@ def post(body: Say, u=Depends(current_user), db=Depends(get_db)):
     return {"ok": True}
 
 class To(BaseModel):
-    language: Literal["en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN"]
+    language: Literal["en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN", "as-IN", "ur-IN", "ne-IN", "kok-IN", "mai-IN", "sd-IN", "sa-IN", "doi-IN"]
+
+TEXT_ONLY_CHAT = ("as-IN", "ur-IN", "ne-IN", "kok-IN", "mai-IN", "sd-IN", "sa-IN", "doi-IN")
 
 @router.post("/chat/{mid}/translate")
 def translate(mid: int, body: To, u=Depends(current_user), db=Depends(get_db)):
-    limit(f"tr:{u.id}", 20, 60)
+    limit(f"tr:{u.id}", 30, 60)
     m = db.get(Message, mid)
     if not m: raise HTTPException(404, "Message not found")
+    model = "sarvam-translate:v1" if body.language in TEXT_ONLY_CHAT else "mayura:v1"
     return {"text": sarvam("translate", json={"input": m.text, "source_language_code": "auto",
-            "target_language_code": body.language, "model": "mayura:v1"})["translated_text"]}
+            "target_language_code": body.language, "model": model})["translated_text"], "model": model}
 
 @router.post("/chat/{mid}/report")
 def report(mid: int, u=Depends(current_user), db=Depends(get_db)):

@@ -117,14 +117,33 @@ def runs(u=Depends(current_user), db=Depends(get_db)):
     return [{"id": r.id, "date": r.date.isoformat(), "metres": r.metres, "seconds": r.seconds} for r in rows]
 
 # ---- Sarvam voice coach: set SARVAM_API_KEY in backend/.env ----
+import time as _time
+TELEMETRY = {"total_calls": 0, "last_ms": 0, "by_product": {}}
+
+def _product_for(path, payload):
+    if path == "speech-to-text": return "saaras"
+    if path == "text-to-speech": return "bulbul"
+    if path == "v1/chat/completions": return "llm"
+    if path == "v2/systemone": return "prism"
+    if path == "translate":
+        model = (payload or {}).get("model", "")
+        return "translate" if "sarvam-translate" in model else "mayura"
+    return "other"
+
 def sarvam(path, **kw):
     key = os.getenv("SARVAM_API_KEY")
     if not key: raise HTTPException(503, "Voice is off: SARVAM_API_KEY is not set")
+    t0 = _time.perf_counter()
     try:
         r = httpx.post(f"https://api.sarvam.ai/{path}", headers={"api-subscription-key": key}, timeout=30, **kw)
         r.raise_for_status()
     except (httpx.HTTPError, ValueError):
         raise HTTPException(502, "Sarvam request failed. Check the key and try again.")
+    ms = int((_time.perf_counter() - t0) * 1000)
+    prod = _product_for(path, kw.get("json"))
+    TELEMETRY["total_calls"] += 1
+    TELEMETRY["last_ms"] = ms
+    TELEMETRY["by_product"][prod] = TELEMETRY["by_product"].get(prod, 0) + 1
     try:
         return r.json()
     except ValueError:
@@ -146,18 +165,23 @@ LANGS = (*TEXT_ONLY, "auto", "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN
 def answer(text, u, db, language="auto"):
     from coach import think
     actions = []
+    pipeline = []
     try:
         if not text.strip(): raise ValueError
         reply, actions = think(text if language == "auto" else text + "\n(Answer in English.)", u, db)
+        pipeline.append("sarvam-105b-conversations")
     except (HTTPException, ValueError, KeyError, IndexError, TypeError):
         reply = reply_to(text, u, db)  # basic offline answers
+        pipeline.append("offline-fallback")
     lang = next((code for lo, hi, code in ((0x900, 0x97f, "hi-IN"), (0xb80, 0xbff, "ta-IN"), (0xc00, 0xc7f, "te-IN"),
                  (0xc80, 0xcff, "kn-IN"), (0xd00, 0xd7f, "ml-IN")) if any(lo <= ord(c) <= hi for c in reply)), "en-IN")
     if language not in ("auto", "en-IN"):  # Mayura translates the English reply
+        model = "sarvam-translate:v1" if language in TEXT_ONLY else "mayura:v1"
         try:
             reply = sarvam("translate", json={"input": reply[:1000], "source_language_code": "en-IN",
-                           "target_language_code": language, "model": "sarvam-translate:v1" if language in TEXT_ONLY else "mayura:v1"})["translated_text"]
+                           "target_language_code": language, "model": model})["translated_text"]
             lang = language
+            pipeline.append(model)
         except (HTTPException, KeyError, TypeError):
             lang = "en-IN"
     elif language == "en-IN":
@@ -169,9 +193,10 @@ def answer(text, u, db, language="auto"):
         payload = sarvam("text-to-speech", json=voice)
         audios = payload.get("audios") if isinstance(payload, dict) else None
         audio = audios[0] if audios else None
+        if audio: pipeline.append("bulbul:v4-flash")
     except (HTTPException, KeyError, IndexError, TypeError):
         audio = None
-    return {"heard": text, "reply": reply, "audio": audio, "actions": actions}
+    return {"heard": text, "reply": reply, "audio": audio, "actions": actions, "language": lang, "pipeline": pipeline}
 
 class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=300)

@@ -147,3 +147,5 @@ from community import router as community  # noqa: E402
 app.include_router(community)
 from party import router as party  # noqa: E402
 app.include_router(party)
+from ai_studio import router as ai_studio  # noqa: E402
+app.include_router(ai_studio)

@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 import features as f
 import social
-from db import Workout
+from db import Run, Workout
 from main import dashboard
 
 SYSTEM = ("You are FitVerse's fitness coach. Reply briefly, in the user's language, without markdown. "
@@ -17,6 +17,7 @@ def tool(name, /, **props):
 
 TOOLS = [tool("get_dashboard_stats"), tool("get_today"), tool("get_fitness_streak"),
          tool("get_leaderboard_position"), tool("get_workout_history"),
+         tool("get_runs"), tool("get_week_summary"),
          tool("log_water", amount={"type": "integer", "description": "millilitres"}),
          tool("log_food", name={"type": "string"}, amount={"type": "integer", "description": "kcal"}),
          tool("start_workout", exercise={"type": "string", "enum": list(f.KCAL_PER_REP)})]
@@ -27,6 +28,10 @@ def run(name, args, u, db, actions):
     if name == "get_today": return f.today(u, db)
     if name == "get_fitness_streak": return {"streak_days": social.stats(db, u.id)["streak"]}
     if name == "get_leaderboard_position": return f.leaderboard(u, db)["me"]
+    if name == "get_runs":
+        rows = db.scalars(select(Run).where(Run.user_id == u.id).order_by(Run.date.desc()).limit(10))
+        return [{"metres": r.metres, "seconds": r.seconds, "date": r.date.isoformat()} for r in rows]
+    if name == "get_week_summary": return f.week(u, db)
     if name == "get_workout_history":
         rows = db.scalars(select(Workout).where(Workout.user_id == u.id).order_by(Workout.created_at.desc()).limit(10))
         return [{"exercise": w.exercise, "reps": w.reps, "seconds": w.seconds, "at": w.created_at.isoformat()} for w in rows]

@@ -13,7 +13,8 @@ const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 const UP = new THREE.Vector3(0, 1, 0)
 const Ball = ({ p, r, c, s }) => <mesh position={p} scale={s}><sphereGeometry args={[r, 24, 24]} /><meshStandardMaterial color={c} roughness={.6} /></mesh>
 
-export function Rig({ female, pose, demo }) {
+export function Rig({ female, pose, demo, style }) {
+  const L = { ...look, ...style }
   const bones = useRef([]), joints = useRef([]), head = useRef(), group = useRef(), ends = useRef([])
   const pts = useRef(Array.from({ length: 35 }, () => new THREE.Vector3()))
   useFrame(({ clock }, dt) => {
@@ -37,21 +38,21 @@ export function Rig({ female, pose, demo }) {
   })
   const paint = c => <meshStandardMaterial color={c} roughness={.55} />
   // bone order: arms 0-3, thighs 4 and 6, shins 5 and 7, shoulders 8, hips 9, torso 10, neck 11
-  const cloth = i => [0, 2, 8, 10].includes(i) ? look.top : [4, 6, 9].includes(i) ? look.bottom : look.skin
-  const grow = i => [0, 2, 8].includes(i) ? look.bulk ** 1.6 : i === 11 ? 1 : look.bulk
+  const cloth = i => [0, 2, 8, 10].includes(i) ? L.top : [4, 6, 9].includes(i) ? L.bottom : L.skin
+  const grow = i => [0, 2, 8].includes(i) ? L.bulk ** 1.6 : i === 11 ? 1 : L.bulk
   return (<>
     <group ref={group}>
       {BONES.map(([, , r], i) => <mesh key={i} ref={m => bones.current[i] = m}><cylinderGeometry args={[(female ? r * .85 : r) * grow(i) * 1.25, (female ? r * .7 : r * .85) * grow(i) * 1.25, 1, 16]} />{paint(cloth(i))}</mesh>)}
-      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.07 * (i < 4 ? look.bulk ** 1.6 : look.bulk), 16, 16]} />{paint(i < 2 ? look.top : i === 6 || i === 7 ? look.bottom : look.skin)}</mesh>)}
+      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.07 * (i < 4 ? L.bulk ** 1.6 : L.bulk), 16, 16]} />{paint(i < 2 ? L.top : i === 6 || i === 7 ? L.bottom : L.skin)}</mesh>)}
       <group ref={head}>
-        <Ball r={.2} c={look.skin} />
+        <Ball r={.2} c={L.skin} />
         {[-.07, .07].map(x => <group key={x}><Ball p={[x, .02, .175]} r={.04} c="#ffffff" /><Ball p={[x, .02, .21]} r={.02} c="#1b1b2f" /></group>)}
         <mesh position={[0, -.065, .182]} rotation={[0, 0, Math.PI]}><torusGeometry args={[.055, .012, 8, 24, Math.PI]} /><meshStandardMaterial color="#8a3b3b" /></mesh>
         <mesh rotation={[-.45, 0, 0]}><sphereGeometry args={[.215, 32, 32, 0, Math.PI * 2, 0, Math.PI * .42]} /><meshStandardMaterial color="#2b1b14" /></mesh>
         {female && <Ball p={[0, -.04, -.11]} r={.17} c="#2b1b14" s={[1.1, 1.3, .8]} />}
-        {look.band && <mesh position={[0, .1, 0]} rotation={[Math.PI / 2 - .25, 0, 0]}><torusGeometry args={[.19, .022, 8, 48]} /><meshStandardMaterial color={look.band} /></mesh>}
+        {L.band && <mesh position={[0, .1, 0]} rotation={[Math.PI / 2 - .25, 0, 0]}><torusGeometry args={[.19, .022, 8, 48]} /><meshStandardMaterial color={L.band} /></mesh>}
       </group>
-      {[0, 1].map(i => <group key={i} ref={m => ends.current[i] = m}><Ball r={.075 * look.bulk} c={look.skin} /></group>)}
+      {[0, 1].map(i => <group key={i} ref={m => ends.current[i] = m}><Ball r={.075 * L.bulk} c={L.skin} /></group>)}
       {[2, 3].map(i => <group key={i} ref={m => ends.current[i] = m}><Ball p={[0, -.01, .05]} r={.085} c="#ffffff" s={[1, .7, 1.6]} /></group>)}
     </group>
     <mesh position={[0, -.98, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55, .6, 64]} /><meshBasicMaterial color="#ffc44d" /></mesh>
