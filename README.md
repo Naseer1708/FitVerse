@@ -1,407 +1,153 @@
-# FITVERSE — Your Body. Your Avatar. Your Arena.
+# FitVerse: Your Body. Your Avatar. Your Arena.
 
-\<p align="center">   \<strong>An AI-powered social fitness platform that transforms real-world workouts into interactive fitness experiences.\</strong> \</p>
+**An AI-powered social fitness app that turns real workouts into a game.**
 
-\<p align="center">   \<a href="[https://fitverse-web.vercel.app](https://fitverse-web.vercel.app)">Live Application\</a> ·   \<a href="[https://fitverse-api-lr1q.onrender.com/health](https://fitverse-api-lr1q.onrender.com/health)">API Health\</a> ·   \<a href="[https://github.com/Naseer1708/FitVerse](https://github.com/Naseer1708/FitVerse)">GitHub Repository\</a> \</p>
+[Live app](https://fitverse-web.vercel.app) · [API health](https://fitverse-api-lr1q.onrender.com/health) · [Repository](https://github.com/Naseer1708/FitVerse)
 
----
+Built for the **Sarvam AI Year-End Hackathon**. The backend may take a short while to answer the first request after being idle.
 
-## Overview
+## The problem
 
-**FitVerse** is a gamified fitness platform that combines artificial intelligence, computer vision, 3D visualization, voice interaction and social competition to make fitness more engaging and measurable.
+Fitness apps often ask you to log reps by hand, feel repetitive, train you alone and assume you are comfortable in English.
 
-Traditional fitness applications primarily record activity. FitVerse aims to make the experience interactive: users can perform workouts, track their progress, develop a virtual fitness identity, compete with friends and interact with an AI fitness coach.
+## Our solution
 
-The platform connects physical activity with a digital fitness experience through intelligent workout tracking, personalized progress, social challenges and AI-powered assistance.
+| Challenge | FitVerse approach |
+|---|---|
+| Manual tracking | Your camera counts the reps |
+| Low motivation | An avatar that grows, streaks, ranks and contests |
+| Training alone | Squad lobbies, friends and global chat |
+| Language barriers | A Sarvam-powered coach and chat translation |
 
-**Our vision:** Make fitness feel less like a routine and more like an experience worth returning to.
+## Features
 
-## The Problem
+**Train**
+- Camera-counted squats, push-ups and bicep curls, with a small resizable window showing your pose skeleton. Video stays on your device.
+- A full-screen avatar that demonstrates each exercise and mirrors your movements.
+- GPS runs on an OpenFreeMap map with distance, duration, pace, estimated calories and history.
 
-Many fitness applications focus on passive tracking, leaving several gaps:
+**Compete and connect**
+- Squad lobby for up to 4: quick match or private squad, friend invites and a 60-second rep battle.
+- A 3D gym where online friends appear with their names, and bots fill empty spots.
+- Weekly Clash every Sunday, 6 to 9 AM IST, plus admin-scheduled contests with countdowns.
+- Friends, stat comparison, leaderboard and global chat with translation and reporting.
 
-- Workout tracking often requires manual input.
-- Users may not receive meaningful feedback about exercise execution.
-- Fitness routines can become repetitive without motivation or social interaction.
-- Fitness data is frequently disconnected from personalized coaching.
-- Language barriers can make voice-based fitness assistance less accessible.
+**Progress**
+- Daily streak, daily challenges, weekly reps chart and training mix.
+- Avatar studio for top, shorts, skin and headband colours. Muscles grow with your score.
 
-## Our Solution
+**Fuel and coaching**
+- AI coach by voice or text. Food and water logs are saved only after you confirm.
+- Food and water logging, and a nutrition label scanner you review before saving.
 
-FitVerse brings these experiences together in one platform:
+**Accounts and safety**
+- Password reset and email alerts.
+- Admin panel showing users and activity, with warn and block.
 
-| Challenge                      | FitVerse approach                                  |
-| ------------------------------ | -------------------------------------------------- |
-| Manual workout tracking        | Camera-based pose estimation and exercise tracking |
-| Lack of engagement             | Gamification, XP, streaks and evolving avatars     |
-| Limited motivation             | Friends, leaderboards and competitive challenges   |
-| Disconnected fitness data      | Unified activity and progress dashboard            |
-| Limited interaction            | Sarvam-powered AI Voice Coach                      |
-| Repetitive workout experiences | Rivalries and virtual gym experiences              |
+## Sarvam AI
 
-## Core Features
+| Product | Model | Used for |
+|---|---|---|
+| Saaras | `saaras:v4` | Speech to text |
+| Bulbul | `bulbul:v4-flash` | Spoken coach replies |
+| Sarvam 105B | `sarvam-105b-conversations` | Coach conversations, tool calling and label values |
+| Mayura | `mayura:v1` | Translating coach replies and chat messages |
+| Sarvam Translate | `sarvam-translate:v1` | Text replies in eight more languages |
+| Document AI | Document Intelligence | Reading nutrition labels |
+| Sarvam Prism | `sarvam-prism` | Screening global chat messages |
 
-### 1. AI-Powered Workout Tracking
+**Coach reply languages:** English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. **Text only:** Assamese, Urdu, Nepali, Konkani, Maithili, Sindhi, Sanskrit and Dogri.
 
-FitVerse uses computer vision to make workouts more interactive.
+Sarvam keys stay on the backend. The coach cannot write to the database and only sees the logged-in user's data.
 
-- Camera-based pose estimation.
-- Body landmark detection and visualization.
-- Exercise-specific repetition tracking.
-- Workout duration and activity summaries.
-- Form-awareness and movement feedback.
-
-The intended processing pipeline is:
-
-`Webcam → Pose Estimation → Landmark Analysis → Exercise Logic → Rep Validation → Workout Summary`
-
-Pose processing is designed to run in the browser, reducing the need to upload camera footage to the backend.
-
-### 2. 3D Avatar and Fitness Identity
-
-Users can build a virtual representation of their fitness journey.
-
-- 3D fitness avatar.
-- Avatar customization.
-- Fitness progression and experience points.
-- Achievement-based progression.
-- Visual representation of fitness milestones.
-
-The avatar is a gamified representation of progress, not a medical assessment of body composition.
-
-### 3. Sarvam AI Voice Coach
-
-One of FitVerse's key differentiators is its integration with Sarvam AI.
-
-Instead of requiring users to navigate every feature manually, the Voice Coach is designed to support natural voice interaction.
-
-**Speech-to-Text — Saaras**
-
-Converts spoken user commands into text.
-
-**Text-to-Speech — Bulbul**
-
-Generates spoken responses from the AI Coach.
-
-**Multilingual interaction**
-
-Sarvam language capabilities can help make fitness interaction more accessible across supported Indian languages.
-
-Example interactions:
-
-- "Start my squat workout."
-- "Show my fitness score."
-- "How many calories have I logged?"
-- "Tell me about my workout progress."
-- "Prepare a challenge for my friend."
-
-**Voice interaction architecture:**
-
-`User Speech → Browser Microphone → FastAPI Backend → Sarvam Saaras → Command Processing → Application Service → Response → Sarvam Bulbul → Audio Playback`
-
-All Sarvam API credentials remain on the backend. Commands that trigger consequential actions should require user confirmation.
-
-### 4. Social Fitness
-
-FitVerse is designed to make fitness a shared experience.
-
-- Friend discovery and connections.
-- Fitness progress comparisons.
-- Competitive workout challenges.
-- Activity-based engagement.
-- Social fitness experiences.
-
-### 5. Quick Rivalry
-
-A competitive workout experience where users can challenge one another.
-
-The planned rivalry flow includes:
-
-1. Select a supported exercise.
-2. Find an opponent or invite a friend.
-3. Synchronize the match countdown.
-4. Complete the workout within the match duration.
-5. Compare validated results.
-6. Record the match outcome.
-
-### 6. Fitness Dashboard
-
-A unified view of a user's fitness journey.
-
-- Workout activity.
-- Fitness score and progression.
-- Estimated calories consumed and burned.
-- Daily activity and streaks.
-- Challenges and achievements.
-- Leaderboard position.
-
-### 7. Outdoor Running
-
-The platform also incorporates an outdoor fitness experience.
-
-- GPS-based route tracking.
-- Running distance and duration.
-- Pace calculation.
-- Route visualization.
-- Activity history.
-
-Location sharing should remain opt-in and restricted to the user's selected audience.
-
-### 8. Gamification and Competition
-
-FitVerse introduces game-inspired motivation into fitness.
-
-- XP and progression.
-- Daily challenges.
-- Fitness streaks.
-- Global leaderboards.
-- Exercise-specific rankings.
-- Weekly competition events.
-- Achievement-based rewards.
-
-The highest-ranked overall participant earns the title:
-
-**THE CONQUEROR**
-
----
-
-## What Makes FitVerse Different?
-
-FitVerse is not designed to be just another workout tracker.
-
-| Dimension               | Our approach                             |
-| ----------------------- | ---------------------------------------- |
-| Artificial Intelligence | Sarvam-powered voice interaction         |
-| Computer Vision         | Camera-based pose estimation             |
-| Personalization         | 3D avatar and fitness progression        |
-| Competition             | Quick Rivalry and leaderboards           |
-| Accessibility           | Multilingual voice interaction           |
-| Engagement              | XP, challenges, streaks and achievements |
-| Connectivity            | Social fitness and shared experiences    |
-
-The central idea is to connect **physical movement, intelligent assistance and social motivation** into one continuous fitness experience.
-
-## System Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[User] --> B[React Frontend]
-    B --> C[Fitness Dashboard]
-    B --> D[Camera and Pose Tracking]
-    B --> E[3D Avatar]
-    B --> F[Voice Coach]
-    B --> G[Social and Competition]
-
-    D --> H[Pose and Exercise Analysis]
-    F --> I[FastAPI Backend]
-    G --> I
-    C --> I
-    H --> I
-
-    I --> J[Authentication and Application Services]
-    I --> K[PostgreSQL Database]
-    I --> L[Sarvam AI APIs]
-    I --> M[Realtime Services]
-
-    L --> N[Saaras Speech-to-Text]
-    L --> O[Bulbul Text-to-Speech]
+    U[User] --> F[React frontend]
+    F --> P[Pose tracking in the browser]
+    F --> A[FastAPI backend]
+    P --> F
+    A --> D[(PostgreSQL)]
+    A --> S[Sarvam AI APIs]
+    A --> E[Email service]
 ```
 
-## Technology Stack
+## Tech stack
 
-| Layer           | Technologies                |
-| --------------- | --------------------------- |
-| Frontend        | React, Vite, JavaScript     |
-| Styling         | CSS, Tailwind CSS           |
-| 3D Graphics     | Three.js, React Three Fiber |
-| Visualization   | Recharts                    |
-| Computer Vision | MediaPipe Pose              |
-| Backend         | Python, FastAPI             |
-| Database        | PostgreSQL, SQLAlchemy      |
-| Authentication  | JWT-based authentication    |
-| AI Voice        | Sarvam Saaras and Bulbul    |
-| Maps            | MapLibre / OpenFreeMap      |
-| Deployment      | Vercel, Render              |
-| Version Control | Git and GitHub              |
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS, React Router |
+| 3D and vision | Three.js, React Three Fiber, MediaPipe Pose |
+| Maps | Leaflet, MapLibre GL, OpenFreeMap, OpenStreetMap data |
+| Backend | Python, FastAPI, SQLAlchemy |
+| Database | PostgreSQL (Neon), SQLite for local development |
+| Auth | JWT, bcrypt |
+| Hosting | Vercel and Render |
 
-## Sarvam AI Integration
+## Getting started
 
-Sarvam AI is an important part of the FitVerse interaction layer.
-
-| Sarvam capability        | FitVerse application                                 |
-| ------------------------ | ---------------------------------------------------- |
-| Saaras Speech-to-Text    | Converts spoken fitness commands into text           |
-| Bulbul Text-to-Speech    | Produces spoken AI Coach responses                   |
-| Translation capabilities | Supports multilingual interaction where configured   |
-| Additional Sarvam models | Potential extensions for future intelligent features |
-
-The application uses a backend-proxy architecture to protect API credentials and validate user actions.
-
-Official documentation:
-
-- [Sarvam AI Documentation](https://docs.sarvam.ai/)
-- [Speech-to-Text](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview)
-- [Text-to-Speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js and npm
-- Python 3.10+
-- PostgreSQL database
-- Sarvam API key
-
-### 1. Clone the repository
+You need Git, Python 3.10+, Node.js 20.19+ or 22.12+ and a [Sarvam API key](https://dashboard.sarvam.ai).
 
 ```bash
 git clone https://github.com/Naseer1708/FitVerse.git
-cd FitVerse
+cd FitVerse/backend
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 2. Configure the backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-```
-
-Create a `.env` file in the backend directory:
+Create `backend/.env`:
 
 ```env
-DATABASE_URL=your_postgresql_connection_string
-SECRET_KEY=your_secure_secret_key
-SARVAM_API_KEY=your_sarvam_api_key
+SECRET_KEY=a_random_string_of_at_least_32_characters
+SARVAM_API_KEY=your_key
 CORS_ORIGINS=http://localhost:5173
+APP_URL=http://localhost:5173
+# DATABASE_URL=postgresql://...   leave commented out to use SQLite
+# Email: either Gmail (local) or Brevo (needed on Render's free plan)
+SMTP_EMAIL=
+SMTP_APP_PASSWORD=
+BREVO_API_KEY=
+MAIL_FROM=
 ```
-
-Add other environment variables required by the features enabled in your deployment. Never commit real credentials.
-
-### 3. Start the backend
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+python -m uvicorn main:app --reload --env-file .env
 ```
 
-Backend health check:
-
-```text
-http://localhost:8000/health
-```
-
-### 4. Configure the frontend
-
-Open another terminal:
+In a second terminal, from the `FitVerse` folder:
 
 ```bash
 cd frontend
 npm install
-```
-
-Configure the frontend API URL using the environment configuration expected by the project:
-
-```env
-API_URL=http://localhost:8000
-```
-
-### 5. Start the frontend
-
-```bash
 npm run dev
 ```
 
-Open:
+Open http://localhost:5173. To make yourself an admin, run `UPDATE users SET role='admin' WHERE email='you@example.com';` on your database.
 
-```text
-http://localhost:5173
-```
+## Tests
+
+From `backend`: `python test_api.py`, `python test_coach.py` and `python test_community.py`. Don't run them with `DATABASE_URL` pointing at your live database.
 
 ## Deployment
 
-FitVerse uses a separately deployed frontend and backend.
+| Variable | Where | Value |
+|---|---|---|
+| `DATABASE_URL` | Render | Neon connection string |
+| `SECRET_KEY`, `SARVAM_API_KEY` | Render | Your secrets |
+| `CORS_ORIGINS`, `APP_URL` | Render | `https://fitverse-web.vercel.app` |
+| `BREVO_API_KEY`, `MAIL_FROM` | Render | Brevo key and verified sender |
+| `VITE_API_URL` | Vercel | `https://fitverse-api-lr1q.onrender.com` |
 
-| Component   | Platform        | URL                                                                                            |
-| ----------- | --------------- | ---------------------------------------------------------------------------------------------- |
-| Frontend    | Vercel          | [https://fitverse-web.vercel.app](https://fitverse-web.vercel.app)                             |
-| Backend API | Render          | [https://fitverse-api-lr1q.onrender.com](https://fitverse-api-lr1q.onrender.com)               |
-| API Health  | Render          | [https://fitverse-api-lr1q.onrender.com/health](https://fitverse-api-lr1q.onrender.com/health) |
-| Database    | Neon PostgreSQL | Managed database                                                                               |
+## Privacy and limitations
 
-The deployed frontend communicates with the backend API over HTTPS.
+- Camera processing stays in the browser. Location is used only during runs, and routes are private.
+- Admins can see user emails and activity in order to moderate.
+- Rep counts and GPS points come from the browser and can be faked.
+- The squad lobby updates by polling about once a second.
+- Calorie values are estimates, not medical advice.
 
-## Privacy, Security and Responsible Fitness
+## Roadmap
 
-FitVerse is designed around responsible handling of user activity and personal data.
-
-- Authentication and protected backend endpoints.
-- Server-side validation of sensitive operations.
-- API keys stored in backend environment variables.
-- Camera processing designed to run locally in the browser.
-- GPS access requires user permission.
-- Fitness and calorie values are estimates, not medical measurements.
-- Workout tracking should include appropriate pause and stop controls.
-- Location and social visibility should respect user privacy.
-
-FitVerse is a fitness engagement platform, not a substitute for medical advice or professional supervision.
-
-## Current Development Status
-
-FitVerse is an actively evolving project. The deployed application and repository contain the working foundation, while additional product experiences continue to be refined.
-
-| Area                             | Status                   |
-| -------------------------------- | ------------------------ |
-| Frontend deployment              | Deployed                 |
-| Backend API deployment           | Deployed                 |
-| PostgreSQL integration           | Configured               |
-| Authentication foundation        | Implemented              |
-| Sarvam integration modules       | Present in backend       |
-| AI Voice Coach experience        | Under active development |
-| Advanced avatar customization    | Under development        |
-| Expanded social competition      | Planned / evolving       |
-| Advanced rivalry matchmaking     | Planned / evolving       |
-| Expanded analytics and reporting | Future enhancement       |
-
-Only features that have been implemented and verified should be presented as completed in the final hackathon demonstration.
-
-## Future Scope
-
-Our roadmap includes:
-
-- More accurate exercise-specific form analysis.
-- Adaptive workout recommendations.
-- Advanced 3D avatar customization.
-- Intelligent fitness progress reports.
-- More multilingual AI Coach capabilities.
-- Expanded real-time competitive workouts.
-- Shared virtual gym experiences.
-- Improved nutrition intelligence.
-- Wearable device integration.
-- Personalized fitness insights based on activity history.
-
-## Impact
-
-FitVerse aims to make fitness more:
-
-- **Interactive:** Real-world movement becomes part of a digital experience.
-- **Accessible:** Voice interaction can reduce dependence on complex navigation.
-- **Engaging:** Gamification encourages consistent participation.
-- **Social:** Friends and competitions add a community dimension.
-- **Intelligent:** AI and computer vision support more meaningful interactions.
-
-## Project Information
-
-**Project:** FitVerse
-**Category:** AI / Health & Fitness / Computer Vision / Social Gaming
-**AI Integration:** Sarvam AI
-**Frontend:** React + Vite
-**Backend:** FastAPI
-**Database:** PostgreSQL
-
-**Tagline:** Your Body. Your Avatar. Your Arena.
-
----
-
-\<p align="center">
-&#x20; \<strong>FITVERSE\</strong>\<br/>
-&#x20; Transform Movement Into Momentum.
-\</p>
+Form analysis, more exercises, richer avatar models, progress reports, unlockable rewards and wearable support.
