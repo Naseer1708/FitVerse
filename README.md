@@ -11,17 +11,23 @@ The backend may take a short while to answer the first request after being idle.
 
 ## Features
 
-- **Camera workouts:** squats, push-ups and bicep curls counted with MediaPipe Pose. Video stays on your device. An animated demo shows each movement.
-- **3D avatar:** mirrors your movements, and its muscles grow with your score.
-- **Avatar studio:** choose top, shorts, skin and headband colours, saved to your account.
-- **AI coach:** speak or type. It answers from your own stats and prepares food or water logs that are saved only after you press **Confirm**.
-- **Outdoor run:** GPS route, distance, duration, pace, estimated calories and history.
-- **Social:** friend requests, stat comparison, leaderboard, streaks and daily challenges.
-- **Food and water:** daily logging.
-- **Interface:** animated front page and a scroll-driven 3D gym dashboard.
+**Train**
+- **Camera workouts:** tap a card to start squats, push-ups or bicep curls. MediaPipe Pose counts reps while your avatar mirrors you full screen. The camera feed and skeleton stay hidden, and video never leaves your device.
+- **Outdoor run:** GPS route on an OpenFreeMap map, with distance, duration, pace, estimated calories and history.
 
-- **Competitions:** a Weekly Clash every Sunday, 6 to 9 AM IST, plus admin-scheduled events with countdowns and live standings.
-- **Label scanner:** reads a food label and lets you check the values before saving.
+**Play**
+- **Cartoon 3D avatar:** demonstrates each exercise, and its muscles grow with your score.
+- **Avatar studio:** top, shorts, skin and headband colours, saved to your account.
+- **Daily streak:** flame, seven-day view, best streak and next milestone.
+- **Competitions:** a Weekly Clash every Sunday, 6 to 9 AM IST, plus admin-scheduled events with countdowns and standings.
+- **Social:** friend requests, stat comparison, leaderboard and daily challenges.
+
+**Fuel and coaching**
+- **AI coach:** speak or type. It answers from your own stats, and food or water logs are saved only after you press **Confirm**.
+- **Food and water logging,** with a **label scanner** whose values you check before saving.
+
+**Interface**
+- Animated front page, scroll-driven 3D gym dashboard and layouts for desktop and phone browsers.
 
 ## Sarvam AI
 
@@ -44,7 +50,7 @@ The coach cannot write to the database, and it only sees the logged-in user's da
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS, React Router |
 | 3D and vision | Three.js, React Three Fiber, MediaPipe Tasks Vision |
-| Maps | Leaflet, OpenStreetMap data, CARTO tiles |
+| Maps | Leaflet, OpenStreetMap data, OpenFreeMap tiles (MapLibre) |
 | Backend | Python, FastAPI, SQLAlchemy |
 | Database | PostgreSQL (Neon); SQLite for local development |
 | Auth | JWT, bcrypt |
@@ -121,6 +127,7 @@ See [DEPLOY.md](DEPLOY.md) for more.
 - Rep counts and GPS points come from the browser and can be faked.
 - Rate limits are held in memory and reset when the server restarts.
 - Run tracking needs the screen to stay open.
+- Push-up and curl counting need a side view.
 - Calorie figures are rough estimates, not medical advice.
 
 ## Roadmap
