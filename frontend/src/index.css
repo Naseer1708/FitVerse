@@ -101,3 +101,25 @@ body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:
 .bigstats>div { display:grid; gap:1rem; width:min(27vw,270px); } .bigstats p { background:#1f1008cc; border:1px solid var(--line); border-radius:18px; padding:.8rem; text-align:center; }
 .bigstats b { display:block; font:800 clamp(2rem,4.5vw,4rem) Montserrat; color:#ffcf9f; line-height:1.1; }
 .bigstats h1 { position:absolute; top:4%; left:0; right:0; text-align:center; font-size:clamp(1.4rem,3vw,2.4rem); }
+
+/* classic theme */
+:root { --ink:#1c2541; --mute:#5d6275; --violet:#7a1f2b; --cyan:#a9802f; --line:#ddd1b8; }
+html,body { background:#f6f1e7; } body { color:var(--ink); } body::after { display:none; }
+section,.panel,.tile,.drop,.glass { background:#fffdf8; border:1px solid var(--line); box-shadow:0 6px 22px #3a2d1214; }
+.field { background:#fff; font-size:16px; } .btn { background:#7a1f2b; color:#fffaf0; } .logo { color:#7a1f2b; background:none; }
+.drop a:hover,.step.on { background:#f3ead6; color:#7a1f2b; }
+.content section h2 { border-color:#a9802f; } progress::-webkit-progress-bar { background:#ece3cf; }
+.stage { background:radial-gradient(circle at 50% 30%,#2c4270,#0f1b33 72%); color:#f6f1e7; }
+.journey,.stage { color:#f6f1e7; } .journey { --mute:#cfd4e3; } .journey .glass,.bigstats p { background:#0f1b33d9; border-color:#c9a44c66; } .bigstats b,.journey .kicker,.hero dt { color:#e8c670; }
+.stage .btn,.journey .btn { background:#c9a44c; color:#14203d; }
+.aurora { opacity:.16; } .marquee { color:#7a1f2b; margin:.5rem 0 1.5rem; font-size:1.6rem; }
+.intro h1 span:last-child { background-image:linear-gradient(90deg,#7a1f2b,#a9802f,#1c2541,#7a1f2b); }
+.intro { min-height:0; padding:2rem 0 1.5rem; } .deck { margin-bottom:1.5rem; }
+.run:fullscreen { background:#f6f1e7; } .swatch[aria-pressed=true] { outline-color:#7a1f2b; }
+.banner { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; margin-bottom:.8rem; font-weight:700; }
+article.panel+article.panel { margin-top:.8rem; }
+@media (max-width:700px) {
+  .content,.landing { padding:.7rem; } .content section { padding:1rem; } .orb { height:360px; } .intro { padding:1rem 0; }
+  .bigstats { flex-direction:column; justify-content:flex-end; gap:.4rem; padding:.6rem 2rem 2.8rem .6rem; }
+  .bigstats>div { width:100%; grid-template-columns:repeat(3,1fr); gap:.4rem; } .bigstats p { padding:.4rem; font-size:.7rem; } .bigstats b { font-size:1.4rem; }
+}

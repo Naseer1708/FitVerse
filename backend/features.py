@@ -128,7 +128,8 @@ def reply_to(text, u, db):
     if "start" in t or "workout" in t: return "Choose your exercise and press start camera. Let's begin!"
     return "Ask me about your score, rank, calories, or starting a workout."
 
-LANGS = ("auto", "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN")
+TEXT_ONLY = ("as-IN", "ur-IN", "ne-IN", "kok-IN", "mai-IN", "sd-IN", "sa-IN", "doi-IN")  # Sarvam Translate; no Bulbul voice
+LANGS = (*TEXT_ONLY, "auto", "en-IN", "hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN")
 
 def answer(text, u, db, language="auto"):
     from coach import think
@@ -143,7 +144,7 @@ def answer(text, u, db, language="auto"):
     if language not in ("auto", "en-IN"):  # Mayura translates the English reply
         try:
             reply = sarvam("translate", json={"input": reply[:1000], "source_language_code": "en-IN",
-                           "target_language_code": language, "model": "mayura:v1"})["translated_text"]
+                           "target_language_code": language, "model": "sarvam-translate:v1" if language in TEXT_ONLY else "mayura:v1"})["translated_text"]
             lang = language
         except (HTTPException, KeyError, TypeError):
             lang = "en-IN"
@@ -152,6 +153,7 @@ def answer(text, u, db, language="auto"):
     voice = {"text": reply[:1000], "target_language_code": lang, "model": "bulbul:v4-flash"}
     if lang in ("en-IN", "hi-IN"): voice["speaker"] = "ishita_enhi_companion"
     try:
+        if lang in TEXT_ONLY: raise KeyError(lang)
         payload = sarvam("text-to-speech", json=voice)
         audios = payload.get("audios") if isinstance(payload, dict) else None
         audio = audios[0] if audios else None

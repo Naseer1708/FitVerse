@@ -124,3 +124,8 @@ app.include_router(social)
 @app.get("/health")
 def health():
     return {"ok": True}
+
+from events import router as events  # noqa: E402
+from scan import router as scan  # noqa: E402
+app.include_router(events)
+app.include_router(scan)

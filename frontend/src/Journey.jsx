@@ -61,7 +61,7 @@ export default function Journey({ user, stats, me, mine, tier }) {
   return (
     <div ref={wrap} className="journey"><div className="pin">
       <Canvas camera={{ fov: 50 }} dpr={[1, 1.5]} aria-label="Scroll through your gym">
-        <color attach="background" args={['#150b04']} /><fog attach="fog" args={['#150b04', 6, 24]} />
+        <color attach="background" args={['#0f1b33']} /><fog attach="fog" args={['#0f1b33', 6, 24]} />
         <ambientLight intensity={.9} /><directionalLight position={[2, 4, 3]} intensity={1.6} />
         <pointLight position={[-3, 1.5, -10]} color="#e8b48a" intensity={15} />
         <Camera t={t} /><Gym /><Rig female={female} />

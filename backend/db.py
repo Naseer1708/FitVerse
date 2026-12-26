@@ -70,3 +70,11 @@ class AvatarStyle(Base):
     bottom: Mapped[str] = mapped_column(String(7))
     skin: Mapped[str] = mapped_column(String(7))
     band: Mapped[str] = mapped_column(String(7))
+
+class Event(Base):
+    __tablename__ = "events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(60))
+    exercise: Mapped[str] = mapped_column(String(10))
+    starts_at: Mapped[datetime]
+    ends_at: Mapped[datetime]

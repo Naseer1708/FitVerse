@@ -54,3 +54,13 @@ look = {"top": "#c06b35", "bottom": "#222222", "skin": "#e0ac86", "band": ""}
 assert c.put("/avatar", json=look, headers=h).status_code == 200 and c.get("/avatar", headers=h).json() == look
 assert c.put("/avatar", json={**look, "top": "red"}, headers=h).status_code == 422
 print("Avatar tests passed")
+from datetime import datetime, timedelta, timezone
+assert c.get("/events", headers=h).json()[0]["title"]
+with Session() as db: db.get(User, 1).role = "user"; db.commit()
+ev = {"title": "Monday Munch", "exercise": "any", "starts_at": datetime.now(timezone.utc).isoformat(), "minutes": 60}
+assert c.post("/admin/events", json=ev, headers=h).status_code == 403
+with Session() as db: db.get(User, 1).role = "admin"; db.commit()
+assert c.post("/admin/events", json=ev, headers=h).status_code == 201
+assert any(e["title"] == "Monday Munch" for e in c.get("/events", headers=h).json())
+assert c.post("/nutrition/scan", files={"file": ("a.txt", b"x", "text/plain")}, headers=h).status_code == 422
+print("Event tests passed")

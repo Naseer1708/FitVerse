@@ -32,7 +32,7 @@ export default function Extras({ tick, onSaved, show }) {
       {today.challenges.map(c => <label key={c.title} className="block mt-2">{c.title}: {c.done}/{c.target}<progress className="w-full" value={c.done} max={c.target} /></label>)}</section>}
     {show === 'coach' && <section className="mt-8 space-y-3"><h2 className="text-xl">Voice coach</h2>
       <select className="field" aria-label="Reply language" value={language} disabled={rec} onChange={e => setLanguage(e.target.value)}>
-        {[['auto', 'Auto (same as you)'], ['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['bn-IN', 'বাংলা'], ['ta-IN', 'தமிழ்'], ['te-IN', 'తెలుగు'], ['kn-IN', 'ಕನ್ನಡ'], ['ml-IN', 'മലയാളം'], ['mr-IN', 'मराठी'], ['gu-IN', 'ગુજરાતી'], ['pa-IN', 'ਪੰਜਾਬੀ'], ['od-IN', 'ଓଡ଼ିଆ']].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+        {[['auto', 'Auto (same as you)'], ['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['bn-IN', 'বাংলা'], ['ta-IN', 'தமிழ்'], ['te-IN', 'తెలుగు'], ['kn-IN', 'ಕನ್ನಡ'], ['ml-IN', 'മലയാളം'], ['mr-IN', 'मराठी'], ['gu-IN', 'ગુજરાતી'], ['pa-IN', 'ਪੰਜਾਬੀ'], ['od-IN', 'ଓଡ଼ିଆ'], ['as-IN', 'অসমীয়া (text)'], ['ur-IN', 'اردو (text)'], ['ne-IN', 'नेपाली (text)'], ['kok-IN', 'कोंकणी (text)'], ['mai-IN', 'मैथिली (text)'], ['sd-IN', 'سنڌي (text)'], ['sa-IN', 'संस्कृतम् (text)'], ['doi-IN', 'डोगरी (text)']].map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
       <button className="btn" onClick={talk}>{rec ? 'Stop and send' : 'Speak'}</button>
       <form onSubmit={submit(b => api('/voice/coach-response', { ...b, language }).then(play).catch(fail))}>
         <input className="field" name="text" required placeholder="Or type: what is my score?" /></form>

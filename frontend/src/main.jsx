@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import Events, { NextEvent } from './Events'
+import Scan from './Scan'
 import Studio from './Studio'
 import { look, bulkFor } from './look'
 import './fx'
@@ -68,6 +70,7 @@ function Home({ user, tick, saved }) {
   look.bulk = bulkFor(me.score)
   const tier = Math.min(4, Math.floor(me.score / 250)), top = Math.max(1, mine.squat, mine.pushup, mine.curl)
   return (<>
+    <NextEvent />
     <Journey user={user} stats={stats} me={me} mine={mine} tier={TIERS[tier]} />
     <Menu />
     <div className="mt-4"><Extras show="today" tick={tick} onSaved={saved} /></div>
@@ -102,9 +105,10 @@ function Dashboard({ user, onLogout }) {
         <Route path="/" element={<Home user={user} tick={tick} saved={saved} />} />
         <Route path="/workout" element={<Workout onSaved={saved} gender={user.gender} />} />
         <Route path="/studio" element={<Studio gender={user.gender} />} />
+        <Route path="/events" element={<Events user={user} />} />
         <Route path="/run" element={<Run />} />
         <Route path="/coach" element={extra('coach')} />
-        <Route path="/food" element={extra('food')} />
+        <Route path="/food" element={<>{extra('food')}<Scan onSaved={saved} /></>} />
         <Route path="/board" element={extra('board')} />
         <Route path="/friends" element={<Friends tick={tick} />} />
         <Route path="*" element={<Navigate to="/" />} />
