@@ -1,13 +1,13 @@
 """Nutrition label scanner: Sarvam Document AI reads it, Sarvam 105B picks out the numbers."""
 import io, json, os, re, tempfile, zipfile
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
-from sarvamai import SarvamAI
 from features import sarvam
 from main import current_user, limit
 
 router = APIRouter()
 
 def read_document(data, ext):
+    from sarvamai import SarvamAI  # imported here so a missing package only disables scanning
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "label.pdf" if ext == "pdf" else "label.zip")
         if ext == "pdf":
