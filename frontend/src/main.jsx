@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import Streak from './Streak'
 import Events, { NextEvent } from './Events'
 import Scan from './Scan'
 import Studio from './Studio'
@@ -71,6 +72,7 @@ function Home({ user, tick, saved }) {
   const tier = Math.min(4, Math.floor(me.score / 250)), top = Math.max(1, mine.squat, mine.pushup, mine.curl)
   return (<>
     <NextEvent />
+    <Streak tick={tick} />
     <Journey user={user} stats={stats} me={me} mine={mine} tier={TIERS[tier]} />
     <Menu />
     <div className="mt-4"><Extras show="today" tick={tick} onSaved={saved} /></div>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import '@maplibre/maplibre-gl-leaflet'
 import { api } from './api'
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -16,7 +18,8 @@ export default function Run() {
   const locate = () => navigator.geolocation.getCurrentPosition(p => r.current.map?.setView([p.coords.latitude, p.coords.longitude], 17), e => setMsg('Location: ' + e.message))
   useEffect(() => {
     const map = r.current.map = L.map(box.current, { zoomControl: false }).setView([20.6, 79], 5)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 20, attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map)
+    L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty' }).addTo(map)
+    map.attributionControl.addAttribution('OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors')
     L.control.zoom({ position: 'topright' }).addTo(map)
     r.current.layer = L.layerGroup().addTo(map)
     load(); locate()

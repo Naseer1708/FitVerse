@@ -64,3 +64,4 @@ assert c.post("/admin/events", json=ev, headers=h).status_code == 201
 assert any(e["title"] == "Monday Munch" for e in c.get("/events", headers=h).json())
 assert c.post("/nutrition/scan", files={"file": ("a.txt", b"x", "text/plain")}, headers=h).status_code == 422
 print("Event tests passed")
+assert c.get("/streak", headers=h).json()["current"] == 1; print("Streak test passed")

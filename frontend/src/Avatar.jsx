@@ -11,9 +11,10 @@ const BONES = [[11, 13, .06], [13, 15, .045], [12, 14, .06], [14, 16, .045], [23
   [24, 26, .085], [26, 28, .06], [11, 12, .07], [23, 24, .08], [33, 34, .13], [33, 0, .045]]
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 const UP = new THREE.Vector3(0, 1, 0)
+const Ball = ({ p, r, c, s }) => <mesh position={p} scale={s}><sphereGeometry args={[r, 24, 24]} /><meshStandardMaterial color={c} roughness={.6} /></mesh>
 
 export function Rig({ female, pose, demo }) {
-  const bones = useRef([]), joints = useRef([]), head = useRef(), group = useRef()
+  const bones = useRef([]), joints = useRef([]), head = useRef(), group = useRef(), ends = useRef([])
   const pts = useRef(Array.from({ length: 35 }, () => new THREE.Vector3()))
   useFrame(({ clock }, dt) => {
     const live = demo ? demoPose(demo, performance.now()) : pose?.current, p = pts.current, ease = Math.min(1, dt * 18)
@@ -29,7 +30,8 @@ export function Rig({ female, pose, demo }) {
       m.quaternion.setFromUnitVectors(UP, d.normalize())
     })
     JOINTS.forEach((j, i) => joints.current[i].position.copy(p[j]))
-    head.current.position.copy(p[0])
+    head.current.position.copy(p[0]).y += .07
+    ;[15, 16, 27, 28].forEach((j, i) => ends.current[i].position.copy(p[j]))
     group.current.position.y = -.95 - Math.min(p[27].y, p[28].y, p[15].y, p[16].y) // keep on the floor
     group.current.rotation.y = demo ? -.35 : live ? 0 : Math.sin(clock.elapsedTime * .5) * .45
   })
@@ -39,10 +41,18 @@ export function Rig({ female, pose, demo }) {
   const grow = i => [0, 2, 8].includes(i) ? look.bulk ** 1.6 : i === 11 ? 1 : look.bulk
   return (<>
     <group ref={group}>
-      {BONES.map(([, , r], i) => <mesh key={i} ref={m => bones.current[i] = m}><cylinderGeometry args={[(female ? r * .85 : r) * grow(i), (female ? r * .7 : r * .85) * grow(i), 1, 16]} />{paint(cloth(i))}</mesh>)}
-      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.055 * (i < 4 ? look.bulk ** 1.6 : look.bulk), 16, 16]} />{paint(i < 2 ? look.top : i === 6 || i === 7 ? look.bottom : look.skin)}</mesh>)}
-      <mesh ref={head}><sphereGeometry args={[.13, 32, 32]} />{paint(look.skin)}
-        {look.band && <mesh position={[0, .055, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.115, .02, 8, 32]} />{paint(look.band)}</mesh>}</mesh>
+      {BONES.map(([, , r], i) => <mesh key={i} ref={m => bones.current[i] = m}><cylinderGeometry args={[(female ? r * .85 : r) * grow(i) * 1.25, (female ? r * .7 : r * .85) * grow(i) * 1.25, 1, 16]} />{paint(cloth(i))}</mesh>)}
+      {JOINTS.map((j, i) => <mesh key={j} ref={m => joints.current[i] = m}><sphereGeometry args={[.07 * (i < 4 ? look.bulk ** 1.6 : look.bulk), 16, 16]} />{paint(i < 2 ? look.top : i === 6 || i === 7 ? look.bottom : look.skin)}</mesh>)}
+      <group ref={head}>
+        <Ball r={.2} c={look.skin} />
+        {[-.07, .07].map(x => <group key={x}><Ball p={[x, .02, .175]} r={.04} c="#ffffff" /><Ball p={[x, .02, .21]} r={.02} c="#1b1b2f" /></group>)}
+        <mesh position={[0, -.065, .182]} rotation={[0, 0, Math.PI]}><torusGeometry args={[.055, .012, 8, 24, Math.PI]} /><meshStandardMaterial color="#8a3b3b" /></mesh>
+        <mesh rotation={[-.45, 0, 0]}><sphereGeometry args={[.215, 32, 32, 0, Math.PI * 2, 0, Math.PI * .42]} /><meshStandardMaterial color="#2b1b14" /></mesh>
+        {female && <Ball p={[0, -.04, -.11]} r={.17} c="#2b1b14" s={[1.1, 1.3, .8]} />}
+        {look.band && <mesh position={[0, .1, 0]} rotation={[Math.PI / 2 - .25, 0, 0]}><torusGeometry args={[.19, .022, 8, 48]} /><meshStandardMaterial color={look.band} /></mesh>}
+      </group>
+      {[0, 1].map(i => <group key={i} ref={m => ends.current[i] = m}><Ball r={.075 * look.bulk} c={look.skin} /></group>)}
+      {[2, 3].map(i => <group key={i} ref={m => ends.current[i] = m}><Ball p={[0, -.01, .05]} r={.085} c="#ffffff" s={[1, .7, 1.6]} /></group>)}
     </group>
     <mesh position={[0, -.98, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55, .6, 64]} /><meshBasicMaterial color="#ffc44d" /></mesh>
   </>)

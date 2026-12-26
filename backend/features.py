@@ -199,3 +199,15 @@ def get_avatar(u=Depends(current_user), db=Depends(get_db)):
 def put_avatar(body: StyleIn, u=Depends(current_user), db=Depends(get_db)):
     db.merge(AvatarStyle(user_id=u.id, **body.model_dump())); db.commit()
     return body
+
+@router.get("/streak")
+def streak(u=Depends(current_user), db=Depends(get_db)):
+    ist = timedelta(hours=5, minutes=30)
+    days = sorted({(d + ist).date() for d in db.scalars(select(Workout.created_at).where(Workout.user_id == u.id))})
+    longest = run = 0
+    for i, d in enumerate(days):
+        run = run + 1 if i and (d - days[i - 1]).days == 1 else 1
+        longest = max(longest, run)
+    today = (now() + ist).date()
+    current = run if days and (today - days[-1]).days <= 1 else 0
+    return {"current": current, "longest": longest, "days": [d.isoformat() for d in days[-30:]]}
