@@ -10,7 +10,7 @@ from fastapi.security import HTTPBearer
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from db import Base, Session, User, Workout, engine, now
+from db import Moderation, Base, Session, User, Workout, engine, now
 
 if engine.dialect.name != "sqlite" and len(os.getenv("SECRET_KEY", "")) < 32:
     raise RuntimeError("Set SECRET_KEY (32+ characters) in production")
@@ -64,6 +64,10 @@ def session_for(u: User):
                         "exp": now() + timedelta(days=1)}, SECRET, algorithm="HS256")
     return {"token": token, "user": public(u)}
 
+def check_blocked(db, u):
+    m = db.get(Moderation, u.id)
+    if m and m.blocked: raise HTTPException(403, "This account is blocked. Contact the admin.")
+
 def current_user(cred=Depends(HTTPBearer()), db=Depends(get_db)):
     try:
         data = jwt.decode(cred.credentials, SECRET, algorithms=["HS256"])
@@ -71,6 +75,7 @@ def current_user(cred=Depends(HTTPBearer()), db=Depends(get_db)):
         assert u and u.token_version == data["v"]
     except (jwt.PyJWTError, KeyError, TypeError, ValueError, AssertionError):
         raise HTTPException(401, "Please log in again")
+    check_blocked(db, u)
     return u
 
 def admin(u=Depends(current_user)):
@@ -95,6 +100,7 @@ def login(body: Login, db=Depends(get_db)):
     u = db.scalar(select(User).where(User.email == body.email.lower()))
     if not u or not bcrypt.checkpw(body.password.encode()[:72], u.password_hash.encode()):
         raise HTTPException(401, "Wrong email or password")
+    check_blocked(db, u)
     return session_for(u)
 
 @app.post("/auth/logout", status_code=204)
@@ -136,3 +142,6 @@ from reset import router as reset  # noqa: E402
 from rivalry import router as rivalry  # noqa: E402
 app.include_router(reset)
 app.include_router(rivalry)
+
+from community import router as community  # noqa: E402
+app.include_router(community)

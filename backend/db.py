@@ -91,3 +91,16 @@ class Duel(Base):
     starts_at: Mapped[datetime | None]
     seen_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(default=now)
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    text: Mapped[str] = mapped_column(String(300))
+    reports: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+class Moderation(Base):
+    __tablename__ = "moderation"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    blocked: Mapped[bool] = mapped_column(default=False)

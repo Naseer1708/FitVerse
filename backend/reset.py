@@ -1,49 +1,43 @@
-from datetime import timedelta
-import bcrypt, jwt
+"""Password reset with a 6-digit code, so it works from whichever site asked for it."""
+import hashlib, hmac, time
+import bcrypt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 import mailer
-from db import User, now
+from db import User
 from main import SECRET, get_db, limit
 
 router = APIRouter()
-# signed with the current password hash, so a link stops working once used
-key = lambda u: SECRET + u.password_hash
+
+def code_for(u, window):  # changes when the password changes, expires after 15-30 minutes
+    digest = hmac.new(SECRET.encode(), f"{u.id}:{u.password_hash}:{window}".encode(), hashlib.sha256).digest()
+    return f"{int.from_bytes(digest[:4], 'big') % 1_000_000:06d}"
 
 class Forgot(BaseModel):
     email: EmailStr
 
-class Reset(BaseModel):
-    token: str = Field(max_length=600)
+class Reset(Forgot):
+    code: str = Field(pattern=r"^\d{6}$")
     password: str = Field(min_length=8, max_length=72)
-
-    @field_validator("password")
-    def password_is_bcrypt_safe(cls, value):
-        if len(value.encode()) > 72:
-            raise ValueError("Password is too long")
-        return value
 
 @router.post("/auth/forgot")
 def forgot(body: Forgot, tasks: BackgroundTasks, db=Depends(get_db)):
     email = body.email.lower()
-    limit(f"forgot:{email}", 3, 900)
+    limit(f"forgot:{email}", 5, 900)
     u = db.scalar(select(User).where(User.email == email))
     if u:
-        token = jwt.encode({"sub": str(u.id), "exp": now() + timedelta(minutes=30)}, key(u), algorithm="HS256")
-        tasks.add_task(mailer.send, email, "Reset your FitVerse password",
-                       f"Open this link within 30 minutes:\n{mailer.APP_URL}/#reset={token}\n\nIf you didn't ask, ignore this email.")
-    return {"message": "If that email is registered, a reset link is on its way. Check spam too."}
+        tasks.add_task(mailer.send, email, "Your FitVerse reset code",
+                       f"Your code is {code_for(u, int(time.time() // 900))}. It works for at least 15 minutes.")
+    return {"message": "If that email is registered, a code is on its way. Check spam too."}
 
 @router.post("/auth/reset")
 def reset(body: Reset, db=Depends(get_db)):
-    bad = HTTPException(400, "That link is invalid or has expired")
-    try:
-        u = db.get(User, int(jwt.decode(body.token, options={"verify_signature": False})["sub"]))
-        if not u: raise bad
-        jwt.decode(body.token, key(u), algorithms=["HS256"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        raise bad
+    limit(f"reset:{body.email.lower()}", 5, 900)
+    u = db.scalar(select(User).where(User.email == body.email.lower()))
+    w = int(time.time() // 900)
+    if not u or not any(hmac.compare_digest(body.code, code_for(u, x)) for x in (w, w - 1)):
+        raise HTTPException(400, "Wrong or expired code")
     if len(body.password.encode()) > 72: raise HTTPException(422, "Password is too long")
     u.password_hash = bcrypt.hashpw(body.password.encode(), bcrypt.gensalt()).decode()
     u.token_version += 1

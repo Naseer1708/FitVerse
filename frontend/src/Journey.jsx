@@ -26,6 +26,8 @@ const Box = ({ p, s, c, glow }) => <mesh position={p}><boxGeometry args={s} />
 function Gym() {
   return (<>
     <Box p={[0, -1.05, -7]} s={[12, .1, 26]} c="#2a170c" /><Box p={[0, -.99, -7]} s={[1.6, .01, 26]} c="#0d0907" />
+    {Array.from({ length: 12 }, (_, i) => [-1, 1].map(d => <mesh key={i + ':' + d} position={[d * .7, 2.35, 2 - i * 2]} rotation={[0, d * .45, 0]}><boxGeometry args={[1.5, .05, .22]} /><meshBasicMaterial color="#ffe3c4" /></mesh>))}
+    {Array.from({ length: 40 }, (_, i) => [-4.85, 4.85].map(x => <Box key={i + ':' + x} p={[x, .6, 5 - i * .65]} s={[.08, 3.4, .16]} c="#5a2d14" />))}
     {[-5, 5].map(x => <Box key={x} p={[x, .6, -7]} s={[.2, 3.4, 26]} c="#311508" />)}
     {[-1.8, 1.8].map(x => <Box key={x} p={[x, 2.2, -7]} s={[.06, .04, 24]} c="#c06b35" glow />)}
     {Array.from({ length: 8 }, (_, i) => -i * 2.6).map(z => <group key={z}>
@@ -61,17 +63,17 @@ export default function Journey({ user, stats, me, mine, tier }) {
   return (
     <div ref={wrap} className="journey"><div className="pin">
       <Canvas camera={{ fov: 50 }} dpr={[1, 1.5]} aria-label="Scroll through your gym">
-        <color attach="background" args={['#0f1b33']} /><fog attach="fog" args={['#0f1b33', 6, 24]} />
+        <color attach="background" args={['#150b04']} /><fog attach="fog" args={['#150b04', 6, 24]} />
         <ambientLight intensity={.9} /><directionalLight position={[2, 4, 3]} intensity={1.6} />
         <pointLight position={[-3, 1.5, -10]} color="#e8b48a" intensity={15} />
         <Camera t={t} /><Gym /><Rig female={female} />
         <group position={[-3, 0, -10]} rotation={[0, 1.2, 0]}><Rig female={female} demo="squat" /></group>
       </Canvas>
-      <div ref={beat(0)} data-win="-1,.11" className="beat bigstats">
-        <h1>{user.username} · {tier} tier</h1>
-        {[[['Fitness score', me.score], ['Day streak', mine.streak], ['Reps', stats.reps]], [['Global rank', '#' + me.rank], ['Workouts', stats.workouts], ['Est. kcal', stats.calories_burned]]].map((col, i) =>
-          <div key={i}>{col.map(([l, v]) => <p key={l}><b>{v}</b>{l}</p>)}</div>)}
-        <span className="cue">Scroll to start ↓</span></div>
+      <div ref={beat(0)} data-win="-1,.11" className="beat hero2">
+        <p className="hello">Welcome back, <span>{user.username}</span><small>{tier} tier · {me.score} XP</small></p>
+        <h1>Stronger<br />starts<br />here.</h1>
+        <dl>{[['Score', me.score], ['Rank', '#' + me.rank], ['Streak', mine.streak], ['Workouts', stats.workouts], ['Reps', stats.reps], ['Est. kcal', stats.calories_burned]].map(([l, v]) =>
+          <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl></div>
       <div className="rail"><i ref={fill} />{['You', 'Arena', 'Training', 'Explore', 'Ranks'].map((n, i) =>
         <button key={n} style={{ top: `${[0, 24, 54, 71, 97][i]}%` }} onClick={() => scrollTo({ top: scrollY + wrap.current.getBoundingClientRect().top + [0, .24, .54, .71, .97][i] * (wrap.current.offsetHeight - innerHeight), behavior: 'smooth' })}><span>{n}</span></button>)}</div>
       <div ref={beat(1)} data-win=".13,.38" data-fly="1" className="beat mid"><p className="sign">Earn<br />every rep.</p></div>

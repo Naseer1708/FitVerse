@@ -87,7 +87,7 @@ export default function Workout({ onSaved, gender, fixed, over, onReps }) {
   if (!ex) return (
     <section><h2>Pick your challenge</h2><div className="picks">
       {Object.entries(EX).map(([k, v]) => <button key={k} className="pick" onClick={() => { setUi({ on: false, reps: 0, secs: 0, msg: '', done: 0 }); setEx(k) }}>
-        <span>{v.icon}</span><b>{v.name}</b><small>{v.tip}</small></button>)}</div></section>)
+        <div className="stage"><Avatar gender={gender} demo={k} /></div><b>{v.name}</b><small>{v.tip}</small></button>)}</div></section>)
 
   return (
     <div className="arena">

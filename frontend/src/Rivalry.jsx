@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import Workout from './Workout'
+import Avatar from './Avatar'
 
 const NAMES = { squat: 'Squats', pushup: 'Push-ups', curl: 'Curls' }
 
@@ -24,6 +25,7 @@ export default function Rivalry({ user, onSaved }) {
 
   if (m?.opponent && !m.result) return (<>
     <Workout gender={user.gender} onSaved={onSaved} fixed={m.exercise} over={m.left === 0} onReps={n => reps.current = n} />
+    <div className="rival"><Avatar gender={m.opponent_gender} demo={m.exercise} /></div>
     <div className="versus" role="status"><b>You {Math.max(m.you, reps.current)}</b>
       <span>{m.countdown ? `Get ready: ${m.countdown}. Press Start workout` : m.left ? `${m.left}s left` : 'Counting…'}</span><b>{m.opponent} {m.them}</b></div></>)
 

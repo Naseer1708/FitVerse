@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Avatar from './Avatar'
 import './index.css'
+import Forgot from './Forgot'
+import Chat from './Chat'
+import Admin from './Admin'
 import Rivalry from './Rivalry'
 import Streak from './Streak'
 import Events, { NextEvent } from './Events'
@@ -23,16 +26,7 @@ function Auth({ onDone }) {
   const [isNew, setNew] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [token, setToken] = useState(() => location.hash.startsWith('#reset=') ? location.hash.slice(7) : '')
   const [forgot, setForgot] = useState(false), [note, setNote] = useState('')
-  async function recover(e) {
-    e.preventDefault(); setBusy(true); setNote('')
-    try {
-      const out = await api(token ? '/auth/reset' : '/auth/forgot', { ...Object.fromEntries(new FormData(e.target)), ...(token && { token }) })
-      setNote(out.message); if (token) { history.replaceState(null, '', location.pathname); setToken(''); setForgot(false) }
-    } catch (err) { setNote(err.message) }
-    setBusy(false)
-  }
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('')
     try {
@@ -43,11 +37,7 @@ function Auth({ onDone }) {
   }
   const input = (name, type, label, extra) => (
     <label className="block text-sm">{label}<input className="field mt-1" name={name} type={type} required {...extra} /></label>)
-  if (token || forgot) return (
-    <main className="max-w-md mx-auto my-10 panel space-y-4"><h2>{token ? 'Choose a new password' : 'Forgot password'}</h2>
-      <form onSubmit={recover} className="space-y-3">{token ? input('password', 'password', 'New password', { minLength: 8 }) : input('email', 'email', 'Email')}
-        <button className="btn w-full" disabled={busy}>{token ? 'Save password' : 'Email me a link'}</button></form>
-      <p role="status">{note}</p><button className="underline" onClick={() => { setForgot(false); setToken(''); setNote('') }}>Back to log in</button></main>)
+  if (forgot) return <Forgot onBack={() => setForgot(false)} />
   return (
     <main className="max-w-md mx-auto my-10 panel space-y-4">
       <h1 className="logo" style={{ fontSize: '3rem' }}>FITVERSE</h1>
@@ -89,10 +79,9 @@ function Home({ user, tick, saved }) {
   look.bulk = bulkFor(me.score)
   const tier = Math.min(4, Math.floor(me.score / 250)), top = Math.max(1, mine.squat, mine.pushup, mine.curl)
   return (<>
+    <Journey user={user} stats={stats} me={me} mine={mine} tier={TIERS[tier]} />
     <NextEvent />
     <Streak tick={tick} />
-    <Journey user={user} stats={stats} me={me} mine={mine} tier={TIERS[tier]} />
-    <Menu />
     <div className="mt-4"><Extras show="today" tick={tick} onSaved={saved} /></div>
     {users && <section className="mt-4"><h2>Registered users (admin)</h2><ul>{users.map(u => <li key={u.id} className="break-all">{u.username}, {u.email}, {u.country} ({u.role})</li>)}</ul></section>}
   </>)
@@ -103,9 +92,9 @@ function Shell({ children, onLogout }) {
   const go = useNavigate()
   return (
     <main className="content" key={pathname}>
-      <header className="flex justify-between items-center mb-3"><NavLink to="/" className="logo">FITVERSE</NavLink>
+      <header className="topnav"><NavLink to="/" className="logo">FITVERSE</NavLink><Menu />
         <button className="btn" onClick={onLogout}>Log out</button></header>
-      {pathname !== '/' && <><button className="back" onClick={() => go(key === 'default' ? '/' : -1)}>← Back</button><Menu /></>}{children}
+      {pathname !== '/' && <button className="back" onClick={() => go(key === 'default' ? '/' : -1)}>← Back</button>}{children}
     </main>)
 }
 
@@ -127,6 +116,8 @@ function Dashboard({ user, onLogout }) {
         <Route path="/studio" element={<Studio gender={user.gender} />} />
         <Route path="/events" element={<Events user={user} />} />
         <Route path="/rivalry" element={<Rivalry user={user} onSaved={saved} />} />
+        <Route path="/chat" element={<Chat />} />
+        <Route path="/admin" element={user.role === 'admin' ? <Admin /> : <Navigate to="/" />} />
         <Route path="/run" element={<Run />} />
         <Route path="/coach" element={extra('coach')} />
         <Route path="/food" element={<>{extra('food')}<Scan onSaved={saved} /></>} />

@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 const GROUPS = [
-  ['Overview', 'Your progress at a glance', [['/', 'Dashboard'], ['/board', 'Leaderboard']]],
-  ['Arena', 'Compete and connect', [['/rivalry', 'Quick Rivalry'], ['/events', 'Competitions'], ['/friends', 'Friends and compare'], ['/board', 'Global ranks']]],
+  ['Overview', 'Your progress at a glance', [['/', 'Dashboard'], ['/admin', 'Admin panel (admins)'], ['/board', 'Leaderboard']]],
+  ['Arena', 'Compete and connect', [['/rivalry', 'Quick Rivalry'], ['/chat', 'Global chat'], ['/events', 'Competitions'], ['/friends', 'Friends and compare'], ['/board', 'Global ranks']]],
   ['Training', 'Move and learn', [['/workout', 'Camera workout'], ['/run', 'Outdoor run']]],
   ['Personal', 'Fuel and coaching', [['/studio', 'Avatar studio'], ['/food', 'Nutrition and water'], ['/coach', 'AI voice coach']]],
 ]
