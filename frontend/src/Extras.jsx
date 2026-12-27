@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
+import Avatar from './Avatar'
 import { useI18n } from './i18n'
 import { Ring, Waveform, playAudioBase64, speakBrowserFallback, useToast } from './ui'
+import { IconMic, IconStop, IconVolume, IconSpark, IconCrown, IconCheck, IconDrop } from './Icons'
 
 const COACH_LANGS = [
   ['auto', 'Auto'], ['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['bn-IN', 'বাংলা'], ['ta-IN', 'தமிழ்'],
@@ -28,6 +30,7 @@ export default function Extras({ tick, onSaved, show }) {
   const [error, setError] = useState('')
   const [rec, setRec] = useState(false)
   const [thinking, setThinking] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
   const [language, setLanguage] = useState(lang || 'auto')
   const [mealText, setMealText] = useState('')
   const [mealBusy, setMealBusy] = useState(false)
@@ -54,8 +57,10 @@ export default function Extras({ tick, onSaved, show }) {
     setError('')
     setThinking(false)
     setHistory(h => [...h, r])
+    setSpeaking(true)
     if (r.audio) playAudioBase64(r.audio)
     else if (r.reply) speakBrowserFallback(r.reply, r.language || language)
+    setTimeout(() => setSpeaking(false), 4500)
   }
 
   function askText(text) {
@@ -106,19 +111,19 @@ export default function Extras({ tick, onSaved, show }) {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="!m-0">{t('todayChallenges')}</h2>
-            <span className="badge gold">{today.water_ml} ml water · {today.food_kcal} kcal</span>
+            <span className="badge gold">{today.water_ml} ml · {today.food_kcal} kcal</span>
           </div>
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {today.challenges.map((c, idx) => {
-              const color = ['#ffb547', '#2ce6a8', '#8b6bff'][idx % 3]
+              const color = ['#ffb547', '#2ce6a8', '#8b6bff', '#38bdf8'][idx % 4]
               const done = c.done >= c.target
               return (
                 <div key={c.title} className="panel tilt-card flex items-center gap-4 !p-4">
-                  <Ring value={c.done} max={c.target} color={done ? '#2ce6a8' : color} size={74} stroke={7} />
+                  <Ring value={c.done} max={c.target} color={done ? '#2ce6a8' : color} size={68} stroke={7} />
                   <div>
-                    <b className="block text-base">{c.title}</b>
+                    <b className="block text-sm">{c.title}</b>
                     <span className="text-xs text-mute">{c.done} / {c.target} reps</span>
-                    {done && <span className="badge emerald !text-[10px] mt-1">Completed ✓</span>}
+                    {done && <span className="badge emerald !text-[10px] mt-1"><IconCheck size={11} /> Done</span>}
                   </div>
                 </div>
               )
@@ -128,72 +133,84 @@ export default function Extras({ tick, onSaved, show }) {
       )}
 
       {show === 'coach' && (
-        <section className="space-y-4 glow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="badge violet mb-1">Saaras v4 → Sarvam 105B → Mayura → Bulbul v4 Flash</span>
-              <h2 className="!m-0">AI Voice Coach (19 Languages)</h2>
+        <div className="grid lg:grid-cols-5 gap-5 items-start">
+          {/* Speaking 3D Virtual Coach Avatar */}
+          <section className="lg:col-span-2 glow-card space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="badge violet"><i className="live-dot" /> Virtual Coach</span>
+              <Waveform active={rec || thinking || speaking} />
             </div>
-            <Waveform active={rec || thinking} />
-          </div>
+            <div className="stage h-[390px]">
+              <Avatar gender="female" variant="coach" speaking={speaking || thinking} />
+            </div>
+            <p className="text-xs text-mute m-0">Your 3D coach animates live while replying via Bulbul TTS. Change voice persona anytime in Avatar & Voice Studio.</p>
+          </section>
 
-          <div className="chips" role="group" aria-label="Reply language">
-            {COACH_LANGS.map(([k, n]) => (
-              <button key={k} type="button" aria-pressed={language === k} disabled={rec} onClick={() => setLanguage(k)}>{n}</button>
-            ))}
-          </div>
+          <section className="lg:col-span-3 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="!m-0">AI Voice Coach (19 Languages)</h2>
+              <span className="badge violet">Saaras → 105B → Mayura → Bulbul</span>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            {QUICK_PROMPTS.map(p => (
-              <button key={p} type="button" className="btn-ghost !py-1.5 !px-3.5 !text-xs" onClick={() => askText(p)} disabled={thinking}>
-                ✦ {p}
-              </button>
-            ))}
-          </div>
+            <div className="chips" role="group" aria-label="Reply language">
+              {COACH_LANGS.map(([k, n]) => (
+                <button key={k} type="button" aria-pressed={language === k} disabled={rec} onClick={() => setLanguage(k)}>{n}</button>
+              ))}
+            </div>
 
-          <div ref={scrollRef} className="chatbox rounded-2xl bg-black/25 border border-white/10 !p-4 !h-[42vh]">
-            {!history.length && (
-              <div className="text-center text-mute my-auto space-y-2 py-8">
-                <p className="text-3xl">🎙️</p>
-                <p className="text-sm">Speak in Hindi, Tamil, Telugu, Hinglish or any of 19 Indian languages — or tap a quick prompt above.</p>
-                <p className="text-xs">The coach uses read-only tools for your stats and always asks confirmation before logging food or water.</p>
-              </div>
-            )}
-            {history.map((msg, i) => (
-              <div key={i} className="space-y-2">
-                <div className="bubble me ml-auto"><b>You</b><p>{msg.heard}</p></div>
-                <div className="bubble">
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <b>FitVerse Coach</b>
-                    {(msg.pipeline || []).map(p => <span key={p} className="text-[10px] px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200">{p}</span>)}
-                  </div>
-                  <p>{msg.reply}</p>
-                  {msg.audio && (
-                    <button type="button" onClick={() => playAudioBase64(msg.audio)}>🔊 Replay voice</button>
-                  )}
-                  {msg.actions?.map((a, idx) => a.type === 'log' ? (
-                    <button key={idx} type="button" className="btn !py-1.5 !px-3.5 !text-xs mt-2 !no-underline !text-[#160c02]" onClick={() => log({ kind: a.kind, name: a.name, amount: a.amount })}>
-                      ✓ Confirm log: {a.name} ({a.amount} {a.kind === 'water' ? 'ml' : 'kcal'})
-                    </button>
-                  ) : (
-                    <p key={idx} className="text-xs text-emerald mt-1">Suggested workout: open Workout → {a.exercise}.</p>
-                  ))}
+            <div className="flex flex-wrap gap-2">
+              {QUICK_PROMPTS.map(p => (
+                <button key={p} type="button" className="btn-ghost !py-1.5 !px-3.5 !text-xs" onClick={() => askText(p)} disabled={thinking}>
+                  <IconSpark size={12} /> {p}
+                </button>
+              ))}
+            </div>
+
+            <div ref={scrollRef} className="chatbox rounded-2xl bg-black/25 border border-white/10 !p-4 !h-[38vh]">
+              {!history.length && (
+                <div className="text-center text-mute my-auto space-y-2 py-8">
+                  <IconMic size={28} className="mx-auto text-gold" />
+                  <p className="text-sm">Speak in Hindi, Tamil, Telugu, Hinglish or any of 19 Indian languages — or tap a prompt above.</p>
                 </div>
-              </div>
-            ))}
-            {thinking && <div className="bubble"><span className="text-sm text-mute">Sarvam AI is thinking…</span></div>}
-          </div>
+              )}
+              {history.map((msg, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="bubble me ml-auto"><b>You</b><p>{msg.heard}</p></div>
+                  <div className="bubble">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <b>FitVerse Coach</b>
+                      {(msg.pipeline || []).map(p => <span key={p} className="text-[10px] px-2 py-0.5 rounded bg-violet-500/20 text-violet-200">{p}</span>)}
+                    </div>
+                    <p>{msg.reply}</p>
+                    {msg.audio && (
+                      <button type="button" onClick={() => { setSpeaking(true); playAudioBase64(msg.audio); setTimeout(() => setSpeaking(false), 4000) }}>
+                        <IconVolume size={13} /> Replay voice
+                      </button>
+                    )}
+                    {msg.actions?.map((a, idx) => a.type === 'log' ? (
+                      <button key={idx} type="button" className="btn !py-1.5 !px-3.5 !text-xs mt-2 !no-underline !text-[#160c02]" onClick={() => log({ kind: a.kind, name: a.name, amount: a.amount })}>
+                        <IconCheck size={13} /> Confirm: {a.name} ({a.amount} {a.kind === 'water' ? 'ml' : 'kcal'})
+                      </button>
+                    ) : (
+                      <p key={idx} className="text-xs text-emerald mt-1">Suggested workout: open Workout → {a.exercise}.</p>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {thinking && <div className="bubble"><span className="text-sm text-mute">Sarvam AI is thinking…</span></div>}
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button className={rec ? 'btn-emerald' : 'btn-ai'} onClick={talk} disabled={thinking}>
-              {rec ? '⏹ Stop & Send' : '🎙️ Speak'}
-            </button>
-            <form className="flex-1 flex gap-2 min-w-[220px]" onSubmit={submit(b => askText(b.text))}>
-              <input className="field" name="text" required placeholder="Ask about your score, streak, runs, or log water…" />
-              <button className="btn" disabled={thinking}>Send</button>
-            </form>
-          </div>
-        </section>
+            <div className="flex flex-wrap gap-2">
+              <button className={rec ? 'btn-emerald' : 'btn-ai'} onClick={talk} disabled={thinking}>
+                {rec ? <><IconStop size={16} /> Stop & Send</> : <><IconMic size={16} /> Speak</>}
+              </button>
+              <form className="flex-1 flex gap-2 min-w-[220px]" onSubmit={submit(b => askText(b.text))}>
+                <input className="field" name="text" required placeholder="Ask about your score, streak, runs, or log water…" />
+                <button className="btn" disabled={thinking}>Send</button>
+              </form>
+            </div>
+          </section>
+        </div>
       )}
 
       {show === 'food' && (
@@ -210,7 +227,7 @@ export default function Extras({ tick, onSaved, show }) {
               <div className="panel flex items-center gap-5">
                 <Ring value={today.water_ml} max={3000} color="#38bdf8" size={86} stroke={8} label={`${Math.round(today.water_ml / 100) / 10}L`} />
                 <div>
-                  <h3 className="text-lg">Hydration today</h3>
+                  <h3 className="text-lg flex items-center gap-1.5"><IconDrop size={18} className="text-sky-400" /> Hydration</h3>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {[250, 500, 1000].map(ml => (
                       <button key={ml} className="btn-ghost !py-1 !px-3 !text-xs" onClick={() => log({ kind: 'water', name: 'Water', amount: ml })}>+{ml} ml</button>
@@ -226,7 +243,7 @@ export default function Extras({ tick, onSaved, show }) {
               <h2 className="!m-0">AI Desi Meal Estimator</h2>
               <span className="badge violet">Sarvam 105B</span>
             </div>
-            <p className="text-sm text-mute">Type any Indian or global meal (e.g. <i>"2 masala dosa with sambar"</i> or <i>"paneer bhurji + 2 roti"</i>) and review macros before logging.</p>
+            <p className="text-sm text-mute">Describe any Indian or global meal (e.g. <i>"2 masala dosa with sambar"</i>) and review macros before logging.</p>
             <form className="flex flex-wrap gap-2" onSubmit={estimateMeal}>
               <input className="field flex-1 min-w-[220px]" value={mealText} onChange={e => setMealText(e.target.value)} placeholder="Describe what you ate…" required />
               <button className="btn-ai" disabled={mealBusy}>{mealBusy ? 'Estimating…' : 'Estimate Macros'}</button>
@@ -242,9 +259,9 @@ export default function Extras({ tick, onSaved, show }) {
                   <div className="rounded-xl bg-black/30 p-2"><b className="text-gold block">{mealFound.carbs_g}g</b><span className="text-xs text-mute">Carbs</span></div>
                   <div className="rounded-xl bg-black/30 p-2"><b className="text-violet block">{mealFound.fat_g}g</b><span className="text-xs text-mute">Fat</span></div>
                 </div>
-                {mealFound.tip && <p className="text-xs text-mute">💡 {mealFound.tip}</p>}
+                {mealFound.tip && <p className="text-xs text-mute">{mealFound.tip}</p>}
                 <button className="btn" onClick={() => { log({ kind: 'food', name: mealFound.name, amount: mealFound.calories }); setMealFound(null); setMealText('') }}>
-                  Confirm & Log {mealFound.calories} kcal
+                  <IconCheck size={16} /> Confirm & Log {mealFound.calories} kcal
                 </button>
               </div>
             )}
@@ -271,12 +288,16 @@ export default function Extras({ tick, onSaved, show }) {
             <>
               <div className="grid sm:grid-cols-3 gap-3">
                 {board.top.slice(0, 3).map((r, i) => (
-                  <div key={r.rank} className={`panel tilt-card text-center ${i === 0 ? 'glow-card' : ''}`}>
-                    <div className="text-4xl mb-1">{['🥇', '🥈', '🥉'][i]}</div>
+                  <div key={r.rank} className={`panel card-accent text-center ${i === 0 ? 'glow-card' : ''}`}>
+                    <div className="flex justify-center mb-1.5">
+                      <span className={`w-12 h-12 rounded-2xl grid place-items-center ${i === 0 ? 'bg-[#ffb547]/20 text-gold' : 'bg-white/10 text-ink-soft'}`}>
+                        {i === 0 ? <IconCrown size={24} /> : <span className="font-extrabold text-lg">#{i + 1}</span>}
+                      </span>
+                    </div>
                     <b className="text-lg block">{r.username}</b>
                     <span className="text-xs text-mute block">{r.country}</span>
                     <div className="num text-2xl font-bold text-gold mt-2">{r.score} XP</div>
-                    {i === 0 && r.score > 0 && <span className="badge gold mt-2">👑 The Conqueror</span>}
+                    {i === 0 && r.score > 0 && <span className="badge gold mt-2">The Conqueror</span>}
                   </div>
                 ))}
               </div>

@@ -4,69 +4,55 @@ import { api } from './api'
 import { usePresence } from './Squad'
 import { useI18n } from './i18n'
 import { Ring, playAudioBase64, speakBrowserFallback } from './ui'
+import {
+  IconHome, IconDumbbell, IconPlan, IconMic, IconSwords, IconRun,
+  IconNutrition, IconChat, IconTrophy, IconUsers, IconAvatar, IconChart,
+  IconBolt, IconStethoscope, IconShield, IconVolume,
+} from './Icons'
 
-const getAll = t => [
-  ['/workout', '🏋️', t('navWorkout'), 'Camera counts your reps'],
-  ['/plan', '🧬', t('navPlan'), '7-day workout & Desi diet'],
-  ['/coach', '🎙️', t('navCoach'), 'Voice AI in 19 languages'],
-  ['/rivalry', '⚔️', t('navLobby'), '4-player 3D rep battles'],
-  ['/run', '🏃', t('navRun'), 'GPS route & live pace'],
-  ['/food', '🥗', t('navFood'), 'Scan labels & Desi meals'],
-  ['/chat', '💬', t('navChat'), 'Prism-safe global chat'],
-  ['/events', '🏆', t('navEvents'), 'Weekly Clash & prizes'],
-  ['/friends', '🤝', t('navFriends'), 'Add & compare stats'],
-  ['/studio', '🎨', t('navStudio'), 'Customize your 3D rig'],
-  ['/board', '📊', t('navBoard'), 'Rise to The Conqueror'],
-  ['/sarvam', '⚡', t('navSarvam'), '7-model live engine hub'],
+export const getModules = (t, isAdmin = false) => [
+  ['/workout', IconDumbbell, t('navWorkout'), '6 camera exercises'],
+  ['/rivalry', IconSwords, t('navLobby'), '4-slot live squad arena'],
+  ['/events', IconTrophy, t('navEvents'), 'Badge race contests'],
+  ['/plan', IconPlan, t('navPlan'), '7-day workout & Desi diet'],
+  ['/coach', IconMic, t('navCoach'), 'Speaking 3D coach AI'],
+  ['/health', IconStethoscope, 'Health Zone', '3D Doctor wellness AI'],
+  ['/run', IconRun, t('navRun'), 'GPS route & live pace'],
+  ['/food', IconNutrition, t('navFood'), 'Label OCR & Desi meals'],
+  ['/chat', IconChat, t('navChat'), 'Dictate & Prism-safe chat'],
+  ['/friends', IconUsers, t('navFriends'), 'Compare & invite friends'],
+  ['/studio', IconAvatar, t('navStudio'), 'Avatar & Voice Studio'],
+  ['/board', IconChart, t('navBoard'), 'Global XP rankings'],
+  ['/sarvam', IconBolt, 'Sarvam AI', 'Live engine telemetry'],
+  ...(isAdmin ? [['/admin', IconShield, 'Admin Panel', 'Moderation & contests']] : []),
 ]
-
-export function Hub() {
-  const { t } = useI18n()
-  const ALL = getAll(t)
-  return (
-    <div className="mt-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="!m-0 !text-2xl">{t('everythingTitle')}</h2>
-        <span className="badge gold">12 Live Modules</span>
-      </div>
-      <div className="hub">
-        {ALL.map(([to, icon, name, hint], i) => (
-          <Link key={to} to={to} style={{ '--h': (i * 31) % 360 }}>
-            <span>{icon}</span>
-            <b>{name}</b>
-            <small>{hint}</small>
-          </Link>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 export function Dock() {
   const { invite } = usePresence()
   const go = useNavigate()
   const { t } = useI18n()
-  const dockItems = [
-    ['/', '🏠', 'Home'],
-    ['/workout', '🏋️', t('navWorkout')],
-    ['/plan', '🧬', t('navPlan')],
-    ['/coach', '🎙️', t('navCoach')],
-    ['/rivalry', '⚔️', t('navLobby')],
-    ['/food', '🥗', t('navFood')],
-    ['/chat', '💬', t('navChat')],
-    ['/sarvam', '⚡', 'AI Hub'],
+  const items = [
+    ['/', IconHome, 'Home'],
+    ['/workout', IconDumbbell, t('navWorkout')],
+    ['/rivalry', IconSwords, t('navLobby')],
+    ['/events', IconTrophy, t('navEvents')],
+    ['/coach', IconMic, t('navCoach')],
+    ['/health', IconStethoscope, 'Health'],
+    ['/food', IconNutrition, t('navFood')],
+    ['/studio', IconAvatar, 'Studio'],
   ]
   return (
     <>
       {invite && (
         <button className="invite" onClick={() => go('/rivalry', { state: { join: invite } })}>
-          ⚔️ Friend invite! Join Squad
+          <IconSwords size={18} /> Squad Invite! Join Lobby
         </button>
       )}
-      <nav className="dock" aria-label="Quick dock">
-        {dockItems.map(([to, icon, name]) => (
+      <nav className="dock" aria-label="Primary dock">
+        {items.map(([to, Icon, name]) => (
           <NavLink key={to} to={to} end={to === '/'}>
-            <span>{icon}</span>{name}
+            <Icon size={20} />
+            <span>{name}</span>
           </NavLink>
         ))}
       </nav>
@@ -76,114 +62,107 @@ export function Dock() {
 
 export function Banner({ path }) {
   const { t } = useI18n()
-  const item = getAll(t).find(a => a[0] === path)
+  const all = getModules(t, true)
+  const item = all.find(a => a[0] === path || (path.startsWith('/events/') && a[0] === '/events'))
   if (!item) return null
+  const Icon = item[1]
   return (
     <div className="pagehead">
       <div className="flex items-center gap-4">
-        <div className="pagehead-icon">{item[1]}</div>
+        <div className="pagehead-icon"><Icon size={28} /></div>
         <div>
           <h1>{item[2]}</h1>
           <p>{item[3]}</p>
         </div>
       </div>
-      <span className="badge violet"><i className="live-dot" />FitVerse Studio</span>
+      <span className="badge violet"><i className="live-dot" />FitVerse Arena</span>
     </div>
   )
 }
 
-export function DailyBriefing() {
+export function DailyBriefing({ compact = false }) {
   const { lang, t } = useI18n()
   const [brief, setBrief] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
 
   async function load(withAudio = false) {
-    setBusy(true); setErr('')
+    setBusy(true)
     try {
       const out = await api('/ai/briefing', { language: lang, with_audio: withAudio })
       setBrief(out)
       if (withAudio && !playAudioBase64(out.audio)) speakBrowserFallback(out.text, lang)
-    } catch (e) {
-      setErr(e.message)
-    }
+    } catch {}
     setBusy(false)
   }
 
   return (
-    <div className="panel glow-card my-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-        <div className="flex items-center gap-2.5">
-          <span className="badge violet">Sarvam 105B + Bulbul</span>
-          <h2 className="!m-0 !text-lg">{t('dailyBriefing')}</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-ghost !py-2 !px-4 !text-xs" disabled={busy} onClick={() => load(false)}>
-            {busy ? 'Thinking…' : brief ? 'Refresh' : t('generateBriefing')}
+    <div className={`panel glow-card ${compact ? '!p-3.5' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <span className="badge violet !text-[10px]">{t('dailyBriefing')}</span>
+        <div className="flex gap-1.5">
+          <button className="btn-ghost !py-1 !px-3 !text-xs" disabled={busy} onClick={() => load(false)}>
+            {busy ? '…' : brief ? 'Refresh' : 'Generate'}
           </button>
-          <button className="btn-ai !py-2 !px-4 !text-xs" disabled={busy} onClick={() => load(true)}>
-            🔊 {t('listenBriefing')}
+          <button className="btn-ai !py-1 !px-3 !text-xs" disabled={busy} onClick={() => load(true)}>
+            <IconVolume size={13} /> Speak
           </button>
         </div>
       </div>
-      {err && <p role="alert" className="text-rose-300 text-sm">{err}</p>}
-      {brief ? (
-        <div className="space-y-2 mt-2">
-          <p className="text-[15px] leading-relaxed text-[#f1f3fa]">{brief.text}</p>
-          <div className="flex flex-wrap gap-2 text-xs text-mute">
-            <span className="badge emerald">Engine: {brief.source}</span>
-            <span className="badge">{brief.language}</span>
-          </div>
-        </div>
-      ) : (
-        <p className="text-sm text-mute">Tap <b>{t('generateBriefing')}</b> for a personalized coaching pulse based on your streak, reps, runs, and nutrition in your selected Indian language.</p>
-      )}
+      <p className="text-xs leading-relaxed text-ink-soft m-0">
+        {brief ? brief.text : 'Get a personalized Sarvam 105B coaching pulse spoken by Bulbul TTS based on your live streak & stats.'}
+      </p>
     </div>
   )
 }
 
-export function Charts({ tick }) {
+export function Charts({ tick, compact = false }) {
   const [w, setW] = useState(null)
   useEffect(() => { api('/week').then(setW).catch(() => {}) }, [tick])
   if (!w) return null
   const max = Math.max(1, ...w.days.map(d => d.reps))
-  const { squat, pushup, curl } = w.kinds
-  const sum = squat + pushup + curl
+  const { squat = 0, pushup = 0, curl = 0, lunge = 0, press = 0, jj = 0 } = w.kinds
+  const sum = squat + pushup + curl + lunge + press + jj
   const total = sum || 1
   const a = (squat / total) * 100
   const b = a + (pushup / total) * 100
+  const c = b + (curl / total) * 100
 
   return (
-    <div className="grid md:grid-cols-2 gap-4 my-4">
-      <div className="panel tilt-card">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="!m-0">Weekly Reps</h2>
-          <span className="badge gold">{sum} total</span>
+    <div className={`grid ${compact ? 'grid-cols-1 lg:grid-cols-2 gap-3' : 'md:grid-cols-2 gap-4 my-4'}`}>
+      <div className={`panel ${compact ? '!p-3.5' : ''}`}>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-bold m-0">Weekly Reps</h3>
+          <span className="badge gold !text-[10px]">{sum} total</span>
         </div>
-        <div className="bars">
+        <div className="bars" style={compact ? { height: '98px' } : undefined}>
           {w.days.map((d, i) => (
             <div key={i}>
               <b>{d.reps}</b>
-              <i style={{ height: `${(d.reps / max) * 118 + 6}px` }} />
+              <i style={{ height: `${(d.reps / max) * (compact ? 58 : 90) + 6}px` }} />
               <span>{d.day}</span>
             </div>
           ))}
         </div>
       </div>
-      <div className="panel tilt-card">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="!m-0">Training Mix</h2>
-          <Ring value={sum} max={Math.max(100, sum)} size={48} stroke={5} label={sum ? '✓' : '0'} color="#2ce6a8" />
+      <div className={`panel ${compact ? '!p-3.5' : ''}`}>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-bold m-0">Training Mix</h3>
+          <Ring value={sum} max={Math.max(100, sum)} size={40} stroke={4.5} label={sum ? 'ON' : '0'} color="#2ce6a8" />
         </div>
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="donut" style={{ background: sum ? `conic-gradient(#ffb547 0 ${a}%, #2ce6a8 0 ${b}%, #8b6bff 0)` : 'rgba(255,255,255,0.08)' }} />
-          <div className="space-y-2 text-sm">
-            <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-[#ffb547]" />Squats: <b>{squat}</b></div>
-            <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-[#2ce6a8]" />Push-ups: <b>{pushup}</b></div>
-            <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-[#8b6bff]" />Curls: <b>{curl}</b></div>
+        <div className="flex items-center gap-4">
+          <div className="donut" style={{ width: compact ? 84 : 104, height: compact ? 84 : 104, background: sum ? `conic-gradient(#ffb547 0 ${a}%, #2ce6a8 0 ${b}%, #8b6bff 0 ${c}%, #38bdf8 0)` : 'rgba(255,255,255,0.08)' }} />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-[#ffb547]" />Squats <b>{squat}</b></span>
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-[#2ce6a8]" />Push-ups <b>{pushup}</b></span>
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-[#8b6bff]" />Curls <b>{curl}</b></span>
+            <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" />More <b>{lunge + press + jj}</b></span>
           </div>
         </div>
       </div>
     </div>
   )
+}
+
+export function Hub() {
+  return null
 }

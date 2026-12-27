@@ -31,7 +31,7 @@ assert c.get("/leaderboard", headers=h).json()["me"]["score"] == 10
 assert c.post("/logs", json={"kind": "water", "name": "Water", "amount": 250}, headers=h).status_code == 201
 assert c.get("/today", headers=h).json()["water_ml"] == 250
 today = c.get("/today", headers=h).json()
-assert len(today["challenges"]) == 3
+assert len(today["challenges"]) >= 3
 assert c.post("/runs", json={"points": [[20.0, 78.0, 1000, 1], [20.001, 78.0, 1060, 1], [20.002, 78.0, 1120, 1]]}, headers=h).status_code == 201
 assert len(c.get("/runs", headers=h).json()) == 1
 assert c.post("/runs", json={"points": [[20.0, 78.0, 20], [20.001, 78.0, 10]]}, headers=h).status_code == 422

@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from db import Friendship, User, Workout, now
+from db import Friendship, Notification, User, Workout, now
 from main import current_user, get_db, limit
 
 router = APIRouter()
@@ -41,6 +41,7 @@ def invite(body: Invite, tasks: BackgroundTasks, u=Depends(current_user), db=Dep
     if not other or other.id == u.id: raise HTTPException(404, "No other user with that username")
     low, high = sorted((u.id, other.id))
     db.add(Friendship(low_id=low, high_id=high, requested_by=u.id))
+    db.add(Notification(user_id=other.id, kind="friend", title="New Friend Request", body=f"{u.username} sent you a friend request.", link="/friends"))
     try: db.commit()
     except IntegrityError: raise HTTPException(409, "You are already friends or a request is pending")
     tasks.add_task(mailer.send, other.email, f"{u.username} wants to be your FitVerse friend", f"Accept or reject: {mailer.APP_URL}/#/friends")
@@ -57,7 +58,9 @@ def accept(fid: int, u=Depends(current_user), db=Depends(get_db)):
     if f.accepted:
         return {"ok": True}
     if f.requested_by == u.id: raise HTTPException(403, "Only the invited person can accept")
-    f.accepted = True; db.commit()
+    f.accepted = True
+    db.add(Notification(user_id=f.requested_by, kind="friend", title="Friend Request Accepted", body=f"{u.username} accepted your friend request.", link="/friends"))
+    db.commit()
     return {"ok": True}
 
 @router.delete("/friends/{fid}", status_code=204)

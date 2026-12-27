@@ -125,3 +125,22 @@ class Member(Base):
     reps: Mapped[int] = mapped_column(default=0)
     seen_at: Mapped[datetime]
     joined_at: Mapped[datetime] = mapped_column(default=now)
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(80))
+    body: Mapped[str] = mapped_column(String(240))
+    link: Mapped[str] = mapped_column(String(80), default="/")
+    read: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+class VoicePref(Base):
+    __tablename__ = "voice_prefs"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    speaker: Mapped[str] = mapped_column(String(48), default="ishita_enhi_companion")
+    pace: Mapped[str] = mapped_column(String(8), default="1.0")
+    label: Mapped[str] = mapped_column(String(60), default="Coach Ishita (Default)")
+    custom_note: Mapped[str] = mapped_column(String(240), default="")

@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select
-from db import AvatarStyle, Friendship, Lobby, Member, Presence, User, Workout, now
+from db import AvatarStyle, Friendship, Lobby, Member, Notification, Presence, User, Workout, now
 from main import current_user, get_db
 
 router = APIRouter()
@@ -50,7 +50,7 @@ def member(db, lid, u):
     return m, lobby
 
 class New(BaseModel):
-    exercise: Literal["squat", "pushup", "curl"]
+    exercise: Literal["squat", "pushup", "curl", "lunge", "press", "jj"]
     public: bool = True
 
 @router.post("/party")
@@ -75,10 +75,24 @@ class Name(BaseModel):
 @router.post("/party/{lid}/invite")
 def invite(lid: int, body: Name, u=Depends(current_user), db=Depends(get_db)):
     member(db, lid, u)
-    other = db.scalar(select(User).where(User.username == body.username))
-    p = other and db.get(Presence, other.id)
-    if not p or other.id not in friend_ids(db, u.id): raise HTTPException(404, "That friend is not online")
-    p.invite = lid; db.commit(); return {"ok": True}
+    uname = body.username.strip().lower()
+    other = db.scalar(select(User).where(User.username == uname))
+    if not other or other.id not in friend_ids(db, u.id):
+        raise HTTPException(404, "Add this athlete as a friend first to invite them")
+    p = db.get(Presence, other.id)
+    if p:
+        p.invite = lid
+    else:
+        db.add(Presence(user_id=other.id, seen_at=cutoff(60), invite=lid))
+    db.add(Notification(
+        user_id=other.id,
+        kind="invite",
+        title="Squad Battle Invite",
+        body=f"{u.username} invited you to join their 3D Squad Lobby.",
+        link="/rivalry",
+    ))
+    db.commit()
+    return {"ok": True, "online": bool(p and aware(p.seen_at) > cutoff(30))}
 
 @router.post("/party/{lid}/join")
 def join(lid: int, u=Depends(current_user), db=Depends(get_db)):

@@ -10,10 +10,10 @@ from db import Log, Run, User, Workout, now
 from main import current_user, get_db, limit
 
 router = APIRouter()
-KCAL_PER_REP = {"pushup": 0.35, "squat": 0.32, "curl": 0.2}  # rough estimates
+KCAL_PER_REP = {"pushup": 0.35, "squat": 0.32, "curl": 0.2, "lunge": 0.34, "press": 0.28, "jj": 0.18}  # rough estimates
 
 class WorkoutIn(BaseModel):
-    exercise: Literal["pushup", "squat", "curl"]
+    exercise: Literal["pushup", "squat", "curl", "lunge", "press", "jj"]
     reps: int = Field(ge=1, le=1000)
     seconds: int = Field(ge=1, le=7200)
 
@@ -55,6 +55,7 @@ def today(u=Depends(current_user), db=Depends(get_db)):
         {"title": "50 squats", "done": reps.get("squat", 0), "target": 50},
         {"title": "20 push-ups", "done": reps.get("pushup", 0), "target": 20},
         {"title": "10 curls", "done": reps.get("curl", 0), "target": 10},
+        {"title": "20 lunges", "done": reps.get("lunge", 0), "target": 20},
     ]
     return {"food_kcal": sums.get("food", 0), "water_ml": sums.get("water", 0), "challenges": challenges}
 
@@ -253,7 +254,7 @@ def streak(u=Depends(current_user), db=Depends(get_db)):
 def week(u=Depends(current_user), db=Depends(get_db)):
     ist = timedelta(hours=5, minutes=30)
     days = [((now() + ist) - timedelta(days=i)).date() for i in range(6, -1, -1)]
-    reps, kinds = dict.fromkeys(days, 0), {"squat": 0, "pushup": 0, "curl": 0}
+    reps, kinds = dict.fromkeys(days, 0), {"squat": 0, "pushup": 0, "curl": 0, "lunge": 0, "press": 0, "jj": 0}
     for w in db.scalars(select(Workout).where(Workout.user_id == u.id, Workout.created_at > now() - timedelta(days=8))):
         d = (w.created_at + ist).date()
         if d in reps: reps[d] += w.reps; kinds[w.exercise] = kinds.get(w.exercise, 0) + w.reps

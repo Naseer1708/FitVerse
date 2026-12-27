@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from './api'
-import { useToast } from './ui'
+import { ContestBadgeSvg, IconArrowRight, IconClock, IconCrown } from './Icons'
 
 export function Countdown({ start, end }) {
   const [t, setT] = useState(Date.now())
@@ -12,6 +12,7 @@ export function Countdown({ start, end }) {
   return (
     <span className={`badge ${live ? 'emerald' : 'gold'} num`}>
       {live && <i className="live-dot" />}
+      <IconClock size={13} />
       {live ? 'LIVE · ends in ' : 'Starts in '}
       {Math.floor(left / 86400)}d {new Date(left * 1000).toISOString().slice(11, 19)}
     </span>
@@ -24,74 +25,66 @@ export function NextEvent() {
   const [e, setE] = useState(null)
   useEffect(() => { api('/events').then(list => setE(list.find(x => new Date(x.end) > new Date()))).catch(() => {}) }, [])
   return e ? (
-    <Link to="/events" className="panel glow-card banner my-4">
-      <span className="text-base">🏆 Next Event: <span className="text-gold">{e.title}</span></span>
+    <Link to={`/events/${e.id ?? 'weekly'}`} className="panel glow-card flex flex-wrap items-center justify-between gap-3 no-underline text-white">
+      <span className="text-base font-bold">{e.title}</span>
       <Countdown {...e} />
     </Link>
   ) : null
 }
 
-export default function Events({ user }) {
-  const toast = useToast()
+// Public Contests Page — ZERO admin controls exposed here (admin creation lives strictly inside /admin)!
+export default function Events() {
   const [list, setList] = useState(null), [msg, setMsg] = useState('')
-  const load = () => api('/events').then(setList).catch(e => setMsg(e.message))
-  useEffect(() => { load() }, [])
-
-  function create(ev) {
-    ev.preventDefault()
-    const form = ev.target, f = Object.fromEntries(new FormData(form))
-    api('/admin/events', { ...f, minutes: Number(f.minutes), starts_at: new Date(f.starts_at).toISOString() })
-      .then(() => { form.reset(); toast('Competition published!'); setMsg('Competition published'); load() })
-      .catch(e => setMsg(e.message))
-  }
+  useEffect(() => { api('/events').then(setList).catch(e => setMsg(e.message)) }, [])
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="!m-0">Competitions & Weekly Clash</h2>
-        <span className="badge gold">Sundays · 6–9 AM IST</span>
+        <div>
+          <h2 className="!m-0">Contests & Weekly Badges</h2>
+          <p className="text-sm text-mute m-0 mt-0.5">Join any live or upcoming contest to race on the badge track and win its crown.</p>
+        </div>
+        <span className="badge gold">Weekly Clash · Sun 6–9 AM IST</span>
       </div>
-      {msg && <p role="status" className="text-sm text-emerald">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-rose-300">{msg}</p>}
 
-      {user.role === 'admin' && (
-        <form className="panel grid sm:grid-cols-2 gap-3" onSubmit={create}>
-          <label className="text-sm"><span className="block mb-1 text-mute">Title</span><input className="field" name="title" required minLength="3" maxLength="60" /></label>
-          <label className="text-sm"><span className="block mb-1 text-mute">Exercise</span><select className="field" name="exercise"><option value="any">Any</option><option value="squat">Squats</option><option value="pushup">Push-ups</option><option value="curl">Curls</option></select></label>
-          <label className="text-sm"><span className="block mb-1 text-mute">Starts (local time)</span><input className="field" type="datetime-local" name="starts_at" required /></label>
-          <label className="text-sm"><span className="block mb-1 text-mute">Duration (minutes)</span><input className="field" type="number" name="minutes" defaultValue="180" min="10" max="10080" required /></label>
-          <button className="btn sm:col-span-2">Publish competition</button>
-        </form>
-      )}
-
-      {!list ? <div className="skeleton h-32" /> : (
+      {!list ? <div className="skeleton h-40" /> : (
         <div className="grid md:grid-cols-2 gap-4">
-          {list.map(e => (
-            <article key={e.id ?? 'weekly'} className="panel tilt-card space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-xl">{e.title}</h3>
-                  <p className="text-xs text-mute mt-0.5">{when(e.start)} → {when(e.end)} · {e.exercise === 'any' ? 'all exercises' : e.exercise}</p>
+          {list.map(e => {
+            const slug = e.id ?? 'weekly'
+            return (
+              <article key={slug} className="panel card-accent tilt-card space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <ContestBadgeSvg name={e.title} size={58} />
+                    <div>
+                      <h3 className="text-xl m-0">{e.title}</h3>
+                      <p className="text-xs text-mute m-0 mt-0.5">{when(e.start)} → {when(e.end)} · {e.exercise === 'any' ? 'all exercises' : e.exercise}</p>
+                    </div>
+                  </div>
+                  <Countdown {...e} />
                 </div>
-                <Countdown {...e} />
-              </div>
-              {e.leaders.length ? (
-                <ol className="space-y-1 text-sm bg-black/25 rounded-xl p-3 border border-white/5">
-                  {e.leaders.map((l, i) => (
-                    <li key={l.username} className="flex justify-between">
-                      <span>{['🥇', '🥈', '🥉', '4.', '5.'][i]} {l.username}</span>
-                      <b className="text-gold">{l.reps} reps</b>
-                    </li>
-                  ))}
-                </ol>
-              ) : <p className="text-sm text-mute">No reps recorded yet — be the first on the board!</p>}
-              <div className="flex items-center gap-3 pt-1">
-                <Link className="btn !py-2 !px-4 !text-xs" to="/workout">Train now →</Link>
-                {user.role === 'admin' && e.id && (
-                  <button className="btn-ghost !py-2 !px-3.5 !text-xs" onClick={() => api(`/admin/events/${e.id}`, undefined, 'DELETE').then(load)}>Delete</button>
-                )}
-              </div>
-            </article>
-          ))}
+
+                {e.leaders.length ? (
+                  <ol className="space-y-1.5 text-sm bg-black/25 rounded-xl p-3 border border-white/10 m-0 list-none">
+                    {e.leaders.map((l, i) => (
+                      <li key={l.username} className="flex items-center justify-between">
+                        <span className="flex items-center gap-2">
+                          {i === 0 ? <IconCrown size={15} className="text-gold" /> : <span className="text-xs text-mute w-4">#{i + 1}</span>}
+                          {l.username}
+                        </span>
+                        <b className="text-gold num">{l.reps} reps</b>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="text-sm text-mute m-0">Be the first athlete on the badge track!</p>}
+
+                <Link className="btn" to={`/events/${slug}`}>
+                  Start Contest <IconArrowRight size={16} />
+                </Link>
+              </article>
+            )
+          })}
         </div>
       )}
     </section>

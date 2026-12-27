@@ -1,10 +1,10 @@
 """Global chat (moderated by Sarvam Prism, translated by Mayura) and admin moderation."""
 from typing import Literal
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 import mailer
-from db import Message, Moderation, User, Workout
+from db import Message, Moderation, Notification, User, Workout
 from features import sarvam
 from main import admin, current_user, get_db, limit
 
@@ -75,11 +75,24 @@ def overview(_=Depends(admin), db=Depends(get_db)):
 class Action(BaseModel):
     action: Literal["warn", "block", "unblock"]
 
+@router.post("/chat/dictate")
+def dictate(file: UploadFile, u=Depends(current_user)):
+    limit(f"dictate:{u.id}", 20, 60)
+    kind = (file.content_type or "audio/webm").split(";")[0]
+    data = file.file.read(2_000_001)
+    if len(data) > 2_000_000: raise HTTPException(413, "Recording is too long")
+    out = sarvam("speech-to-text", files={"file": ("speech." + kind.split("/")[-1], data, kind)},
+                 data={"model": "saaras:v4", "mode": "codemix"})
+    return {"text": out.get("transcript", "").strip() if isinstance(out, dict) else ""}
+
 @router.post("/admin/users/{uid}")
 def act(uid: int, body: Action, tasks: BackgroundTasks, me=Depends(admin), db=Depends(get_db)):
     x = db.get(User, uid)
     if not x or x.id == me.id or x.role == "admin": raise HTTPException(400, "That account can't be moderated")
     if body.action == "warn":
+        db.add(Notification(user_id=uid, kind="warn", title="Community Warning",
+                            body="Your activity was reviewed by an admin. Please keep FitVerse respectful and fair.", link="/chat"))
+        db.commit()
         tasks.add_task(mailer.send, x.email, "FitVerse community warning", "Your activity was reported. Please keep FitVerse friendly and fair.")
     else:
         db.merge(Moderation(user_id=uid, blocked=body.action == "block")); db.commit()

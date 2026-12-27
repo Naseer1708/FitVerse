@@ -9,19 +9,28 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 import features as f
 import social
-from db import Log, Run, Workout, now
+from db import Log, Notification, Run, VoicePref, Workout, now
 from main import current_user, dashboard, get_db, limit
 
 router = APIRouter()
 
+VOICE_PERSONAS = [
+    {"id": "ishita_enhi_companion", "name": "Coach Ishita", "style": "Warm, energizing companion (EN/HI)"},
+    {"id": "meera", "name": "Coach Meera", "style": "Calm & supportive trainer"},
+    {"id": "arjun", "name": "Coach Arjun", "style": "Bold & athletic hype voice"},
+    {"id": "ananya", "name": "Dr. Ananya", "style": "Clear clinical health guide"},
+    {"id": "custom_studio", "name": "My Studio Voice", "style": "Personalized Content Studio voice profile"},
+]
+
 PRODUCTS = [
-    {"id": "saaras", "name": "Saaras v4", "model": "saaras:v4", "role": "Speech to Text (codemix)", "endpoint": "/voice/transcribe"},
-    {"id": "bulbul", "name": "Bulbul v4 Flash", "model": "bulbul:v4-flash", "role": "Multilingual Text to Speech", "endpoint": "/voice/coach-response, /voice/cue"},
-    {"id": "llm", "name": "Sarvam 105B", "model": "sarvam-105b-conversations", "role": "Agentic Coach, Tool Calling, Planner & Meal AI", "endpoint": "/voice/coach-response, /ai/plan, /ai/briefing, /nutrition/estimate"},
+    {"id": "saaras", "name": "Saaras v4", "model": "saaras:v4", "role": "Speech to Text & Dictation (Coach + Chat)", "endpoint": "/voice/transcribe, /chat/dictate"},
+    {"id": "bulbul", "name": "Bulbul v4 Flash", "model": "bulbul:v4-flash", "role": "Multilingual Text to Speech & Speaking Avatars", "endpoint": "/voice/coach-response, /voice/cue, /health/ask"},
+    {"id": "llm", "name": "Sarvam 105B", "model": "sarvam-105b-conversations", "role": "Agentic Coach, Doctor AI, Planner & Meal AI", "endpoint": "/voice/coach-response, /ai/plan, /ai/briefing, /health/ask"},
     {"id": "mayura", "name": "Mayura v1", "model": "mayura:v1", "role": "Neural Translation (11 Indian languages)", "endpoint": "/chat/{id}/translate, /ai/plan, /ai/briefing"},
     {"id": "translate", "name": "Sarvam Translate v1", "model": "sarvam-translate:v1", "role": "Extended Translation (8 more Indian languages)", "endpoint": "/voice/coach-response, /chat/{id}/translate"},
     {"id": "docai", "name": "Document Intelligence", "model": "document-intelligence", "role": "Nutrition Label OCR & Extraction", "endpoint": "/nutrition/scan"},
     {"id": "prism", "name": "Sarvam Prism", "model": "sarvam-prism", "role": "Real-time Chat Moderation & Safety", "endpoint": "/chat"},
+    {"id": "studio", "name": "Voice Studio & Dictate", "model": "bulbul:v4-flash + saaras:v4", "role": "Custom AI Voice Personas & Live Dictation", "endpoint": "/voice/studio, /chat/dictate"},
 ]
 
 def _parse_json(raw: str):
@@ -285,3 +294,110 @@ def voice_cue(body: CueIn, u=Depends(current_user)):
     spoken = _translate(body.text, lang) if lang != "en-IN" else body.text
     audio = _tts(spoken, lang)
     return {"text": spoken, "language": lang, "audio": audio}
+
+# ---- Notifications Center ----
+@router.get("/notifications")
+def list_notifications(u=Depends(current_user), db=Depends(get_db)):
+    rows = db.scalars(select(Notification).where(Notification.user_id == u.id).order_by(Notification.id.desc()).limit(30)).all()
+    unread = sum(1 for n in rows if not n.read)
+    return {
+        "unread": unread,
+        "items": [
+            {
+                "id": n.id,
+                "kind": n.kind,
+                "title": n.title,
+                "body": n.body,
+                "link": n.link,
+                "read": n.read,
+                "created_at": n.created_at.isoformat(),
+            } for n in rows
+        ],
+    }
+
+@router.post("/notifications/read")
+def mark_all_read(u=Depends(current_user), db=Depends(get_db)):
+    for n in db.scalars(select(Notification).where(Notification.user_id == u.id, Notification.read.is_(False))).all():
+        n.read = True
+    db.commit()
+    return {"ok": True}
+
+@router.post("/notifications/{nid}/read")
+def mark_one_read(nid: int, u=Depends(current_user), db=Depends(get_db)):
+    n = db.get(Notification, nid)
+    if n and n.user_id == u.id:
+        n.read = True
+        db.commit()
+    return {"ok": True}
+
+# ---- Voice Studio Preferences ----
+class VoicePrefIn(BaseModel):
+    speaker: str = Field(min_length=2, max_length=48)
+    pace: str = Field(pattern=r"^(0\.8|0\.9|1\.0|1\.1|1\.2)$")
+    label: str = Field(min_length=2, max_length=60)
+    custom_note: str = Field(default="", max_length=240)
+
+@router.get("/voice/studio")
+def get_voice_studio(u=Depends(current_user), db=Depends(get_db)):
+    row = db.get(VoicePref, u.id)
+    current = {
+        "speaker": row.speaker,
+        "pace": row.pace,
+        "label": row.label,
+        "custom_note": row.custom_note,
+    } if row else {"speaker": "ishita_enhi_companion", "pace": "1.0", "label": "Coach Ishita (Default)", "custom_note": ""}
+    return {"current": current, "personas": VOICE_PERSONAS}
+
+@router.put("/voice/studio")
+def put_voice_studio(body: VoicePrefIn, u=Depends(current_user), db=Depends(get_db)):
+    db.merge(VoicePref(user_id=u.id, **body.model_dump()))
+    db.commit()
+    return {"ok": True, "current": body.model_dump()}
+
+# ---- Health Zone: 3D Doctor Nutrition & Recovery Guide ----
+class HealthIn(BaseModel):
+    question: str = Field(min_length=2, max_length=260)
+    language: Literal[f.LANGS] = "en-IN"
+    with_audio: bool = True
+
+@router.post("/health/ask")
+def health_ask(body: HealthIn, u=Depends(current_user), db=Depends(get_db)):
+    limit(f"health:{u.id}", 20, 300)
+    today = f.today(u, db)
+    dash = dashboard(u, db)
+    ctx = {
+        "water_ml": today["water_ml"],
+        "food_kcal": today["food_kcal"],
+        "workouts_total": dash["workouts"],
+        "calories_burned": dash["calories_burned"],
+        "question": body.question,
+    }
+    reply = None
+    source = "offline-guide"
+    if os.getenv("SARVAM_API_KEY"):
+        try:
+            out = f.sarvam("v1/chat/completions", json={
+                "model": "sarvam-105b-conversations",
+                "temperature": 0.35,
+                "max_tokens": 220,
+                "messages": [
+                    {"role": "system", "content": "You are Dr. Ananya, a warm Indian preventive health & nutrition guide inside FitVerse. Give concise, practical, evidence-based advice (Indian food options, hydration, recovery, sleep) in 2-3 sentences with no markdown. Remind users this is general wellness guidance, not a medical diagnosis."},
+                    {"role": "user", "content": json.dumps(ctx)},
+                ],
+            })
+            reply = out["choices"][0]["message"]["content"].strip()
+            source = "sarvam-105b-conversations"
+        except Exception:
+            reply = None
+    if not reply:
+        water_gap = max(0, 2500 - today["water_ml"])
+        reply = (
+            f"You have logged {today['food_kcal']} kcal and {today['water_ml']} ml of water today. "
+            f"For steady recovery, aim for a balanced Indian plate with dal or paneer, sabzi, curd, and drink about {water_gap} ml more water over the day. "
+            "Note: This is general wellness guidance, not medical advice."
+        )
+    target_lang = "en-IN" if body.language == "auto" else body.language
+    if target_lang != "en-IN":
+        reply = _translate(reply, target_lang)
+    audio = _tts(reply, target_lang) if body.with_audio else None
+    return {"reply": reply, "language": target_lang, "source": source, "audio": audio, "today": today}
