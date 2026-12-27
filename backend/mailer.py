@@ -42,6 +42,21 @@ def send(to: str, subject: str, text: str) -> bool:
         logger.exception("Gmail email delivery failed.")
         return False
 
+_gmail_smtp = send
+
+def send(to: str, subject: str, text: str) -> bool:
+    """MAIL_SCRIPT_URL: your own Google Apps Script sends from your Gmail over HTTPS. Else SMTP."""
+    url = os.getenv("MAIL_SCRIPT_URL")
+    if not url: return _gmail_smtp(to, subject, text)
+    import httpx
+    try:
+        r = httpx.post(url, json={"secret": os.getenv("MAIL_SCRIPT_SECRET"), "to": to, "subject": subject, "text": text},
+                       follow_redirects=True, timeout=30)
+        return r.text.strip() == "ok"
+    except httpx.HTTPError:
+        logger.exception("Mail script failed.")
+        return False
+
 if __name__ == "__main__":  # python mailer.py you@example.com  -> shows why email fails
     import sys
     from pathlib import Path
@@ -50,3 +65,4 @@ if __name__ == "__main__":  # python mailer.py you@example.com  -> shows why ema
         if sep: os.environ.setdefault(k.strip(), v.strip())
     logging.basicConfig(level=logging.INFO)
     print("Sent" if send(sys.argv[1], "FitVerse test", "Email works.") else "Failed: read the error above")
+

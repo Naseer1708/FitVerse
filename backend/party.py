@@ -58,7 +58,7 @@ def match(body: New, u=Depends(current_user), db=Depends(get_db)):
     if body.public:
         for lobby in db.scalars(select(Lobby).where(Lobby.public, Lobby.exercise == body.exercise, Lobby.starts_at.is_(None)).order_by(Lobby.id.desc()).limit(20).with_for_update(skip_locked=True)):
             n = db.scalar(select(func.count()).select_from(Member).where(Member.lobby_id == lobby.id, Member.seen_at > cutoff(15)))
-            if 0 < n < 4:
+            if 0 < n < 2:  # quick match is a duel
                 enter(db, lobby, u); return view(db, lobby, u)
     lobby = Lobby(exercise=body.exercise, public=body.public); db.add(lobby); db.flush()
     enter(db, lobby, u)

@@ -8,6 +8,7 @@ import { I18nProvider, LangSwitcher, useI18n } from './i18n'
 import { AuroraBackdrop, ToastProvider, useToast } from './ui'
 import Landing from './Landing'
 import Menu from './Menu'
+import { FeedbackButton, FeedbackList, Looks } from './More'
 import TopActions from './TopActions'
 import Journey from './Journey'
 import Forgot from './Forgot'
@@ -137,11 +138,12 @@ function Shell({ user, children, onLogout }) {
         </div>
       </header>
       <main className={`content ${isHome ? 'is-home' : 'pt-4'}`} key={pathname}>
-        {!isHome && <button className="back" onClick={() => go(key === 'default' ? '/' : -1)}><IconArrowLeft size={16} /> {t('back')}</button>}
-        {!isHome && <Banner path={pathname} />}
+        {!isHome && pathname !== '/rivalry' && <button className="back" onClick={() => go(key === 'default' ? '/' : -1)}><IconArrowLeft size={16} /> {t('back')}</button>}
+        {!isHome && pathname !== '/rivalry' && <Banner path={pathname} />}
         {children}
       </main>
       <Dock />
+      <FeedbackButton />
     </>
   )
 }
@@ -150,7 +152,9 @@ function Dashboard({ user, onLogout }) {
   const [tick, setTick] = useState(0)
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    Promise.allSettled([api('/avatar'), api('/leaderboard')]).then(([style, board]) => {
+    setTimeout(() => setReady(true), 2500)
+    Promise.allSettled([api('/avatar'), api('/leaderboard'), api('/looks')]).then(([style, board, more]) => {
+      Object.assign(look, more.value)
       Object.assign(look, style.value, { bulk: bulkFor(board.value?.me?.score || 0) })
       setReady(true)
     })
@@ -167,12 +171,12 @@ function Dashboard({ user, onLogout }) {
           <Route path="/plan" element={<Planner />} />
           <Route path="/sarvam" element={<SarvamHub />} />
           <Route path="/health" element={<HealthZone gender={user.gender} />} />
-          <Route path="/studio" element={<Studio gender={user.gender} />} />
+          <Route path="/studio" element={<><Looks user={user} /><Studio gender={user.gender} /></>} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<ContestArena user={user} onSaved={saved} />} />
           <Route path="/rivalry" element={<Lobby user={user} onSaved={saved} />} />
           <Route path="/chat" element={<Chat />} />
-          <Route path="/admin" element={user.role === 'admin' ? <Admin /> : <Navigate to="/" />} />
+          <Route path="/admin" element={user.role === 'admin' ? <><Admin /><FeedbackList /></> : <Navigate to="/" />} />
           <Route path="/run" element={<Run />} />
           <Route path="/coach" element={extra('coach')} />
           <Route path="/food" element={<div className="space-y-4">{extra('food')}<Scan onSaved={saved} /></div>} />

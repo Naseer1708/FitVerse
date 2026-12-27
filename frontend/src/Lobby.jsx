@@ -6,6 +6,7 @@ import { api } from './api'
 import { Rig } from './Avatar'
 import { Label, usePresence } from './Squad'
 import Workout from './Workout'
+import BotDuel from './BotDuel'
 import { useToast } from './ui'
 import { IconSwords, IconUsers, IconPlus, IconTrophy } from './Icons'
 
@@ -25,6 +26,8 @@ export default function Lobby({ user, onSaved }) {
   const [error, setError] = useState('')
   const [allFriends, setAllFriends] = useState([])
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [quick, setQuick] = useState(false)
+  const [bot, setBot] = useState(false)
   const { friends: onlineFriends } = usePresence()
   const reps = useRef(0)
   const savedEnd = useRef(false)
@@ -78,9 +81,18 @@ export default function Lobby({ user, onSaved }) {
       .catch(fail)
   }
 
+  useEffect(() => {
+    if (!quick || !m || m.countdown != null) return
+    if (m.members.length > 1) { if (m.host) call(`/party/${m.id}/start`); return }
+    const t = setTimeout(() => { setQuick(false); setM(null); setBot(true) }, 10000)
+    return () => clearTimeout(t)
+  }, [quick, m?.id, m?.members.length, m?.countdown])
+
   const members = m?.members || [{ username: user.username, gender: user.gender, me: true }]
   const board = [...members].sort((a, b) => (b.reps || 0) - (a.reps || 0))
   const onlineNames = new Set(onlineFriends.map(f => f.username))
+
+  if (bot) return <BotDuel user={user} exercise={exercise} onSaved={onSaved} onExit={() => setBot(false)} />
 
   if (m && m.left > 0) {
     return (
@@ -101,6 +113,12 @@ export default function Lobby({ user, onSaved }) {
   return (
     <section className="lobbyroom">
       <div className="stage lobby-stage relative">
+        <aside className="friendbar">
+          <b>Friends</b>
+          {allFriends.map(f => <button key={f.username} onClick={() => sendInvite(f.username)}><i className={onlineNames.has(f.username) ? 'on' : ''} />{f.username}<span>Invite</span></button>)}
+          {!allFriends.length && <a href="#/friends">Add friends to invite them</a>}
+        </aside>
+        <button className="quick" onClick={() => { setQuick(true); call('/party', { exercise }) }}>{quick ? 'Finding a rival…' : 'QUICK MATCH 1v1'}</button>
         <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-2">
             <span className="badge emerald !bg-black/60"><i className="live-dot" />{members.length}/4 Squad Slots</span>

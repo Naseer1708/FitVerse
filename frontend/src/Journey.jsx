@@ -18,6 +18,7 @@ const KEYS = [
   [0.26, [2.1, 0.8, 0.6], [0, 0, -7]],
   [0.34, [1.0, 0.55, -0.8], [0, 0.1, -9]],
   [0.54, [0.0, 0.52, -7.2], [0, 0.35, -18]],
+  [0.66, [0.0, 0.48, -11.2], [0, 0.35, -19]],
   [0.76, [0.0, 0.48, -11.2], [0, 0.35, -19]],
   [0.92, [2.6, 5.8, -1.2], [0, -0.8, -10]],
   [1, [2.6, 5.8, -1.2], [0, -0.8, -10]],
@@ -133,6 +134,8 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
     api('/events').then(list => setNextEv(list.find(x => new Date(x.end) > new Date()))).catch(() => {})
   }, [tick])
 
+  useEffect(() => { document.documentElement.style.setProperty('--head', (document.querySelector('.topnav')?.offsetHeight || 80) + 'px') }, [])
+
   useEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     let id
@@ -161,8 +164,8 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
   const stops = [
     ['You', 0],
     ['Features', 0.25],
-    ['Hub', 0.50],
-    ['Arena', 0.75],
+    ['Hub', 0.46],
+    ['Arena', 0.68],
     ['Ranks', 1],
   ]
 
@@ -249,14 +252,14 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
         <div ref={beat(1)} data-win=".18,.38" className="beat">
           <p className="sign small-sign">Earn <span className="text-gradient">every rep.</span></p>
           <div className="lane">
-            {[[IconCamera, '6 AI Workouts', '/workout'], [IconMic, 'Speaking Coach', '/coach'], [IconStethoscope, 'Health Zone', '/health'], [IconTrophy, 'Weekly Clash', '/events/weekly']].map(([Ico, h, to]) => (
-              <NavLink key={h} to={to} className="lane-sign"><Ico size={18} />{h}</NavLink>
+            {[[IconCamera, '6 AI Workouts', 'Your camera counts your reps: squats, push-ups, curls, lunges, press and jacks.', '/workout'], [IconMic, 'Speaking Coach', 'A coach that talks with you in Indian languages.', '/coach'], [IconStethoscope, 'Health Zone', 'Ask about food, water and recovery.', '/health'], [IconTrophy, 'Weekly Clash', 'Race for badges and claim the crown.', '/events/weekly']].map(([Ico, h, p, to]) => (
+              <NavLink key={h} to={to} className="lane-sign"><Ico size={22} /><span><b>{h}</b><small>{p}</small></span></NavLink>
             ))}
           </div>
         </div>
 
         {/* Beat 2: Merged Strength Zone + Hub + Live Analytics + Daily Briefing — ALL visible at once */}
-        <div ref={beat(2)} data-win=".41,.63" className="beat">
+        <div ref={beat(2)} data-win=".36,.56" className="beat">
           <div className="beat-pad justify-center gap-3 overflow-y-auto">
             <div className="max-w-6xl mx-auto w-full space-y-3 interactive">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -277,7 +280,7 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
           </div>
         </div>
 
-        <div ref={beat(3)} data-win=".66,.86" className="beat">
+        <div ref={beat(3)} data-win=".58,.86" className="beat">
           <div className="beat-pad justify-end items-center">
             <NavLink to="/rivalry" className="btn"><IconSwords size={17} /> Enter Rival Lobby</NavLink>
           </div>

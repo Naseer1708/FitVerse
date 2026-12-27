@@ -7,13 +7,16 @@ const BASE = (
     : 'https://fitverse-api-lr1q.onrender.com')
 ).replace(/\/+$/, '')
 
+fetch(BASE + '/health').catch(() => {}) // wake the server as soon as the page opens
+
 export async function api(path, body, method = body ? 'POST' : 'GET') {
   const token = sessionStorage.getItem('token')
   const res = await fetch(BASE + path, {
     method,
+    signal: AbortSignal.timeout(90000),
     headers: { ...(!(body instanceof FormData) && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
     body: body instanceof FormData ? body : body && JSON.stringify(body),
-  }).catch(() => { throw new Error('Cannot reach the server. Check that the backend is running.') })
+  }).catch(() => { throw new Error('The server is waking up. Wait about a minute, then press the button again or refresh.') })
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
   if (res.status === 401 && token) { sessionStorage.removeItem('token'); location.reload() }

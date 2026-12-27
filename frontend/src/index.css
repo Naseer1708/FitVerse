@@ -862,3 +862,17 @@ body > .dock { position: fixed; bottom: calc(.6rem + env(safe-area-inset-bottom)
 .lobbyroom { width: 100vw; margin-left: calc(50% - 50vw); padding: 0 !important; border: 0 !important; background: none !important; }
 .lobbyroom .lobby-stage { height: max(420px, calc(100dvh - 290px)); border-radius: 0; }
 .lobbyroom > div:not(.lobby-stage) { max-width: 900px; margin-inline: auto; }
+/* fit under the sticky menu */
+.pin { top: var(--head, 80px); height: calc(100dvh - var(--head, 80px)); }
+.beat-pad { justify-content: safe center; overflow-y: auto; }
+.beat-pad:has(.hero2-top) { justify-content: space-between; }
+@media (max-height: 900px) { .beat-pad { zoom: .85; } }
+.lane { inset: auto auto 7rem 50%; transform: translateX(-50%); width: min(720px, 92vw); grid-template-columns: 1fr 1fr; }
+.lane-sign { align-items: flex-start; padding: .9rem 1rem; }
+.lane-sign b { display: block; font-size: 1rem; } .lane-sign small { display: block; font-weight: 500; opacity: .85; }
+.lobbyroom .lobby-stage { height: calc(100dvh - var(--head, 80px) - 110px); }
+.friendbar { position: absolute; z-index: 12; right: .6rem; top: 3.6rem; width: min(230px, 46vw); max-height: 60%; overflow-y: auto; display: flex; flex-direction: column; gap: .4rem; padding: .7rem; border-radius: 16px; background: #090c16d9; }
+.friendbar button { display: flex; align-items: center; gap: .5rem; padding: .5rem; border-radius: 10px; background: #ffffff12; color: #fff; cursor: pointer; }
+.friendbar i { width: 8px; height: 8px; border-radius: 50%; background: #777; } .friendbar i.on { background: #2ce6a8; } .friendbar span { margin-left: auto; color: #ffb547; font-weight: 700; }
+.quick { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: 1rem; padding: .9rem 2.4rem; font-weight: 900; border-radius: 14px; background: linear-gradient(#ffe27a, #ff9d00); color: #231400; cursor: pointer; }
+.fb { position: fixed; z-index: 90; right: 1rem; bottom: 6rem; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; } .fb form { width: min(300px, 90vw); }

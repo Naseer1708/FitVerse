@@ -21,9 +21,9 @@ assert c.post("/admin/users/2", json={"action": "block"}, headers=a).status_code
 assert c.get("/chat", headers=b).status_code == 403
 assert c.post("/auth/login", json={"email": "user2@example.com", "password": "secret123"}).status_code == 403
 c.post("/auth/forgot", json={"email": "boss@example.com"})
-code = sent[-1][2].split()[3].rstrip(".")
-assert c.post("/auth/reset", json={"email": "boss@example.com", "code": code, "password": "newpass123"}).status_code == 200
-assert c.post("/auth/reset", json={"email": "boss@example.com", "code": code, "password": "newpass456"}).status_code == 400
+code = sent[-1][2].split("#reset=")[1].split()[0]
+assert c.post("/auth/reset", json={"token": code, "password": "newpass123"}).status_code == 200
+assert c.post("/auth/reset", json={"token": code, "password": "newpass456"}).status_code == 400
 print("Community and reset tests passed")
 
 a = {"Authorization": "Bearer " + c.post("/auth/login", json={"email": "boss@example.com", "password": "newpass123"}).json()["token"]}

@@ -144,3 +144,16 @@ class VoicePref(Base):
     pace: Mapped[str] = mapped_column(String(8), default="1.0")
     label: Mapped[str] = mapped_column(String(60), default="Coach Ishita (Default)")
     custom_note: Mapped[str] = mapped_column(String(240), default="")
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    text: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+class Extra(Base):
+    __tablename__ = "avatar_extras"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    face: Mapped[str] = mapped_column(String(10))
+    extra: Mapped[str] = mapped_column(String(12))
