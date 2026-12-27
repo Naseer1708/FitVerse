@@ -23,7 +23,7 @@ const EN = {
   heroL1: 'Your body.',
   heroL2: 'Your avatar.',
   heroL3: 'Your arena.',
-  heroSub: 'Train with your camera, compete in a 3D squad arena, and talk to an AI coach powered by 7 Sarvam AI models across 19 Indian languages.',
+  heroSub: 'Train with your camera, compete in a 3D squad arena, and talk to an AI coach powered by 8 Sarvam AI models across 19 Indian languages.',
   tagline: 'Stronger starts here.',
   everythingTitle: 'Command Center',
   dailyBriefing: 'Daily AI Briefing',
@@ -54,7 +54,7 @@ const EN = {
   navStudio: 'Avatar',
   navBoard: 'Ranks',
   navSarvam: 'Sarvam AI',
-  sarvamPowered: 'Powered by 7 Sarvam AI Models',
+  sarvamPowered: 'Powered by 8 Sarvam AI Models',
   loadingArena: 'Loading your arena…',
 }
 
