@@ -44,7 +44,6 @@ export function Gymmates() {
   const { friends } = usePresence()
   return SPOTS.map(([x, z, demo, fallbackName, femaleDefault, topColor], i) => {
     const f = friends[i]
-    const label = f ? f.username : fallbackName
     return (
       <group key={i} position={[x, 0, z]} rotation={[0, x > 0 ? -0.55 : 0.55, 0]}>
         <Rig
@@ -53,8 +52,20 @@ export function Gymmates() {
           phaseOffset={i * 0.85}
           style={f?.style || { top: topColor, bottom: '#1e293b', skin: i % 2 ? '#d49a73' : '#e4b792', band: '#ffb547' }}
         />
-        <Label text={f ? `● ${label}` : label} online={!!f} />
+        {f && <Label text={`● ${f.username}`} online />}
       </group>
     )
   })
+}
+
+// four team spots in front of the arena wall
+export const PAD_X = [-0.75, 0.75, -2.25, 2.25]
+export function Pad({ person, label }) {
+  return person ? <><Rig female={person.gender === 'female'} style={person.style} /><Label text={label || person.username} online /></>
+    : <><mesh position={[0, -0.96, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.4, 0.5, 40]} /><meshBasicMaterial color="#ffb547" /></mesh><Label text="+ Open slot" /></>
+}
+export function SquadPads({ user }) {
+  const { friends } = usePresence()
+  const team = [{ gender: user.gender, username: user.username }, ...friends.slice(0, 3)]
+  return PAD_X.map((x, i) => <group key={i} position={[x, 0, -15.5]}><Pad person={team[i]} /></group>)
 }

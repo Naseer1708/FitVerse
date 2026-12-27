@@ -3,18 +3,19 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { NavLink } from 'react-router-dom'
 import * as THREE from 'three'
 import { Rig } from './Avatar'
-import { Gymmates } from './Squad'
+import { Gymmates, SquadPads } from './Squad'
 import { useI18n } from './i18n'
 import { api } from './api'
 import { Charts, DailyBriefing } from './Extra'
 import {
   IconDumbbell, IconSwords, IconMic, IconStethoscope, IconTrophy,
-  IconFlame, IconArrowRight, IconPlan, IconNutrition, IconRun, IconCamera,
+  IconFlame, IconPlan, IconNutrition, IconRun, IconCamera,
 } from './Icons'
 
 const KEYS = [
   [0, [0, 0.35, 3.55], [0, -0.05, 0]],
   [0.18, [0, 0.35, 3.55], [0, -0.05, 0]],
+  [0.26, [2.1, 0.8, 0.6], [0, 0, -7]],
   [0.34, [1.0, 0.55, -0.8], [0, 0.1, -9]],
   [0.54, [0.0, 0.52, -7.2], [0, 0.35, -18]],
   [0.76, [0.0, 0.48, -11.2], [0, 0.35, -19]],
@@ -35,7 +36,7 @@ function Camera({ t }) {
   return null
 }
 
-function BackWallBillboard() {
+export function BackWallBillboard() {
   const texture = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = 1600; c.height = 600
@@ -176,7 +177,7 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
           <pointLight position={[-3, 1.5, -10]} color="#ffb547" intensity={20} />
           <pointLight position={[3, 1.5, -6]} color="#8b6bff" intensity={15} />
           <pointLight position={[0, 2.2, -16]} color="#38bdf8" intensity={16} />
-          <Camera t={t} /><Gym /><Gymmates /><Rig female={female} />
+          <Camera t={t} /><Gym /><Gymmates /><SquadPads user={user} /><Rig female={female} />
         </Canvas>
 
         {/* Scroll Rail ending cleanly at Ranks */}
@@ -245,27 +246,12 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
           </div>
         </div>
 
-        {/* Beat 1: Earn Every Rep + Core Features directly under it */}
         <div ref={beat(1)} data-win=".18,.38" className="beat">
-          <div className="beat-pad justify-center items-center text-center gap-6">
-            <div>
-              <span className="badge gold mb-2">Core Capabilities</span>
-              <p className="sign">Earn <span className="text-gradient">every rep.</span></p>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full max-w-5xl interactive">
-              {[
-                [IconCamera, '6 AI Workouts', 'On-device camera counts squats, push-ups, curls, lunges, press & jacks.', '/workout'],
-                [IconMic, 'Speaking Coach', '3D coach avatar speaks across 19 Indian languages via Sarvam Bulbul.', '/coach'],
-                [IconStethoscope, 'Health Zone', 'Consult Dr. Ananya for Indian food intake, hydration & recovery.', '/health'],
-                [IconTrophy, 'Badge Contests', 'Race live toward weekly contest badges and claim the crown.', '/events'],
-              ].map(([Ico, h, p, to]) => (
-                <NavLink key={h} to={to} className="panel card-accent !p-4 text-left no-underline text-white hover:border-[#ffb547]">
-                  <div className="w-10 h-10 rounded-xl grid place-items-center bg-[#ffb547]/15 text-gold mb-2.5"><Ico size={20} /></div>
-                  <h3 className="text-base font-bold m-0">{h}</h3>
-                  <p className="text-xs text-mute m-0 mt-1 leading-relaxed">{p}</p>
-                </NavLink>
-              ))}
-            </div>
+          <p className="sign small-sign">Earn <span className="text-gradient">every rep.</span></p>
+          <div className="lane">
+            {[[IconCamera, '6 AI Workouts', '/workout'], [IconMic, 'Speaking Coach', '/coach'], [IconStethoscope, 'Health Zone', '/health'], [IconTrophy, 'Weekly Clash', '/events/weekly']].map(([Ico, h, to]) => (
+              <NavLink key={h} to={to} className="lane-sign"><Ico size={18} />{h}</NavLink>
+            ))}
           </div>
         </div>
 
@@ -291,18 +277,9 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
           </div>
         </div>
 
-        {/* Beat 3: Rival Lobby Launchpad framed against the illuminated back wall */}
         <div ref={beat(3)} data-win=".66,.86" className="beat">
-          <div className="beat-pad justify-end items-center text-center pb-28">
-            <div className="panel glow-card max-w-2xl w-full !p-6 space-y-3 interactive">
-              <span className="badge emerald"><i className="live-dot" />4-Slot Rival Arena</span>
-              <h2 className="!m-0 !text-2xl md:!text-3xl">Your Body. Your Avatar. Your Arena.</h2>
-              <p className="text-sm text-mute m-0">Enter the 4-slot multiplayer lobby to invite friends into empty spots, launch 60-second rep battles, or chase the weekly contest badge crown.</p>
-              <div className="flex flex-wrap justify-center gap-3 pt-1">
-                <NavLink to="/rivalry" className="btn"><IconSwords size={17} /> Enter Rival Lobby <IconArrowRight size={16} /></NavLink>
-                <NavLink to="/events" className="btn-ghost"><IconTrophy size={17} /> View Contests</NavLink>
-              </div>
-            </div>
+          <div className="beat-pad justify-end items-center">
+            <NavLink to="/rivalry" className="btn"><IconSwords size={17} /> Enter Rival Lobby</NavLink>
           </div>
         </div>
 

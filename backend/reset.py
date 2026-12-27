@@ -1,7 +1,8 @@
+import hashlib, hmac, time
 """Password reset with a emailed link."""
 import os
 from datetime import timedelta
-import bcrypt, jwt
+import bcrypt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
@@ -11,37 +12,34 @@ from main import SECRET, get_db, limit
 
 router = APIRouter()
 
-key = lambda u: SECRET + u.password_hash  # a link stops working once used
+def code_for(u, window):  # changes with the password; works for 15 to 30 minutes
+    digest = hmac.new(SECRET.encode(), f"{u.id}:{u.password_hash}:{window}".encode(), hashlib.sha256).digest()
+    return f"{int.from_bytes(digest[:4], 'big') % 1_000_000:06d}"
 
 class Forgot(BaseModel):
     email: EmailStr
 
-class Reset(BaseModel):
-    token: str = Field(max_length=600)
+class Reset(Forgot):
+    code: str = Field(pattern=r"^\d{6}$")
     password: str = Field(min_length=8, max_length=72)
 
 @router.post("/auth/forgot")
-def forgot(body: Forgot, request: Request, tasks: BackgroundTasks, db=Depends(get_db)):
+def forgot(body: Forgot, tasks: BackgroundTasks, db=Depends(get_db)):
     email = body.email.lower()
     limit(f"forgot:{email}", 10, 900)
     u = db.scalar(select(User).where(User.email == email))
     if u:
-        origin = request.headers.get("origin")
-        base = origin if origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") else mailer.APP_URL
-        token = jwt.encode({"sub": str(u.id), "exp": now() + timedelta(minutes=30)}, key(u), algorithm="HS256")
-        tasks.add_task(mailer.send, email, "Reset your FitVerse password",
-                       f"Open this link within 30 minutes:\n{base}/#reset={token}\n")
-    return {"message": "If that email is registered, a reset link is on its way. Check spam too."}
+        tasks.add_task(mailer.send, email, "Your FitVerse OTP",
+                       f"Your OTP is {code_for(u, int(time.time() // 900))}. It works for at least 15 minutes.")
+    return {"message": "If that email is registered, an OTP is on its way. Check spam too."}
 
 @router.post("/auth/reset")
 def reset(body: Reset, db=Depends(get_db)):
-    bad = HTTPException(400, "That link is invalid or has expired. Ask for a new one.")
-    try:
-        u = db.get(User, int(jwt.decode(body.token, options={"verify_signature": False})["sub"]))
-        if not u: raise bad
-        jwt.decode(body.token, key(u), algorithms=["HS256"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        raise bad
+    limit(f"reset:{body.email.lower()}", 10, 900)
+    u = db.scalar(select(User).where(User.email == body.email.lower()))
+    w = int(time.time() // 900)
+    if not u or not any(hmac.compare_digest(body.code, code_for(u, x)) for x in (w, w - 1)):
+        raise HTTPException(400, "Wrong or expired OTP")
     if len(body.password.encode()) > 72: raise HTTPException(422, "Password is too long")
     u.password_hash = bcrypt.hashpw(body.password.encode(), bcrypt.gensalt()).decode()
     u.token_version += 1

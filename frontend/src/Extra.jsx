@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { api } from './api'
@@ -48,14 +49,14 @@ export function Dock() {
           <IconSwords size={18} /> Squad Invite! Join Lobby
         </button>
       )}
-      <nav className="dock" aria-label="Primary dock">
+      {createPortal(<nav className="dock" aria-label="Primary dock">
         {items.map(([to, Icon, name]) => (
           <NavLink key={to} to={to} end={to === '/'}>
             <Icon size={20} />
             <span>{name}</span>
           </NavLink>
         ))}
-      </nav>
+      </nav>, document.body)}
     </>
   )
 }

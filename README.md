@@ -92,11 +92,8 @@ CORS_ORIGINS=http://localhost:5173
 APP_URL=http://localhost:5173
 # Optional PostgreSQL (leave empty to use local SQLite)
 # DATABASE_URL=postgresql://...
-# Optional Email (Gmail SMTP locally or Brevo HTTPS API on Render)
 SMTP_EMAIL=
 SMTP_APP_PASSWORD=
-BREVO_API_KEY=
-MAIL_FROM=
 ```
 
 Start the API server:

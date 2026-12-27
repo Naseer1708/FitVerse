@@ -848,3 +848,17 @@ table tbody tr:hover { background: rgba(255, 255, 255, 0.035); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
+
+/* fit to the browser */
+.content { animation-fill-mode: backwards; }
+.content.is-home { width: 100%; max-width: none; margin: 0; padding: 0; }
+.journey { width: 100vw; margin-left: calc(50% - 50vw); }
+.pin { height: calc(100dvh - 70px); }
+body > .dock { position: fixed; bottom: calc(.6rem + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(40,26,60,.55), rgba(8,10,20,.72)); }
+.beat-pad { padding-bottom: 6.6rem; }
+.small-sign { font-size: clamp(1.6rem, 3.4vw, 2.8rem) !important; text-align: center; margin-top: 1rem; }
+.lane { position: absolute; inset: auto 4vw 7rem; display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-between; gap: .7rem; }
+.lane-sign { display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem; border-radius: 12px; font-size: .85rem; font-weight: 700; color: #fff; background: rgba(9,12,22,.72); border: 1px solid rgba(255,181,71,.45); }
+.lobbyroom { width: 100vw; margin-left: calc(50% - 50vw); padding: 0 !important; border: 0 !important; background: none !important; }
+.lobbyroom .lobby-stage { height: max(420px, calc(100dvh - 290px)); border-radius: 0; }
+.lobbyroom > div:not(.lobby-stage) { max-width: 900px; margin-inline: auto; }

@@ -42,22 +42,6 @@ def send(to: str, subject: str, text: str) -> bool:
         logger.exception("Gmail email delivery failed.")
         return False
 
-_smtp_send = send
-
-def send(to: str, subject: str, text: str) -> bool:
-    """Use Brevo's HTTPS API when configured (Render's free plan blocks SMTP), else Gmail SMTP."""
-    key, sender = os.getenv("BREVO_API_KEY"), os.getenv("MAIL_FROM")
-    if not key or not sender: return _smtp_send(to, subject, text)
-    import httpx
-    try:
-        httpx.post("https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, timeout=15, json={
-            "sender": {"name": "FitVerse", "email": sender}, "to": [{"email": to}],
-            "subject": subject, "textContent": text}).raise_for_status()
-        return True
-    except httpx.HTTPError:
-        logger.exception("Brevo email delivery failed.")
-        return False
-
 if __name__ == "__main__":  # python mailer.py you@example.com  -> shows why email fails
     import sys
     from pathlib import Path

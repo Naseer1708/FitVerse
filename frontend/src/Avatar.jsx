@@ -87,29 +87,22 @@ export function Rig({ female, pose, demo, style, variant = 'athlete', speaking =
   // Dynamic clothing & muscle thickness
   const cloth = i => [0, 2, 8, 10].includes(i) ? topColor : [4, 6, 9].includes(i) ? bottomColor : L.skin
   const grow = i => [0, 2, 8, 10].includes(i) ? Math.pow(muscle, 1.32) : i === 11 ? 1 : Math.pow(muscle, 1.12)
+  const thick = i => BONES[i][2] * (female ? 0.9 : 1) * grow(i) * 1.12
   const hairColor = isDoc ? '#242938' : '#1b1412'
 
   return (
     <>
       <group ref={group}>
-        {BONES.map(([, , r], i) => {
-          const isTorso = i === 10
-          return (
-            <mesh key={i} ref={m => (bones.current[i] = m)} castShadow>
-              {isTorso ? (
-                <capsuleGeometry args={[(female ? 0.155 : 0.178) * grow(i), 0.24, 12, 24]} />
-              ) : (
-                <capsuleGeometry args={[(female ? r * 0.88 : r) * grow(i) * 1.18, 0.48, 8, 16]} />
-              )}
-              <meshStandardMaterial color={cloth(i)} roughness={0.42} metalness={0.05} />
-            </mesh>
-          )
-        })}
-
+        {BONES.map((_, i) => (
+          <mesh key={i} ref={m => (bones.current[i] = m)}>
+            <cylinderGeometry args={i === 10 ? [thick(9) * 1.7, thick(8) * 2.3, 1, 24] : [thick(i), thick(i), 1, 20]} />
+            <meshStandardMaterial color={cloth(i)} roughness={0.55} />
+          </mesh>
+        ))}
         {JOINTS.map((j, i) => (
-          <mesh key={j} ref={m => (joints.current[i] = m)} castShadow>
-            <sphereGeometry args={[0.072 * (i < 4 ? Math.pow(muscle, 1.38) : muscle), 18, 18]} />
-            <meshStandardMaterial color={i < 2 ? topColor : i === 6 || i === 7 ? bottomColor : L.skin} roughness={0.44} />
+          <mesh key={j} ref={m => (joints.current[i] = m)}>
+            <sphereGeometry args={[thick([0, 2, 0, 2, 1, 3, 4, 6, 4, 6, 5, 7][i]), 20, 20]} />
+            <meshStandardMaterial color={cloth([0, 2, 0, 2, 1, 3, 4, 6, 4, 6, 5, 7][i])} roughness={0.55} />
           </mesh>
         ))}
 

@@ -1,3 +1,4 @@
+import { BackWallBillboard } from './Journey'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
@@ -98,7 +99,7 @@ export default function Lobby({ user, onSaved }) {
   }
 
   return (
-    <section className="space-y-5">
+    <section className="lobbyroom">
       <div className="stage lobby-stage relative">
         <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-2">
@@ -113,6 +114,8 @@ export default function Lobby({ user, onSaved }) {
           <ambientLight intensity={1} />
           <directionalLight position={[2, 4, 4]} intensity={2} />
           <pointLight position={[-3, 2, 2]} color="#ffb547" intensity={10} />
+          <group position={[0, 0, 17]}><BackWallBillboard /></group>
+          <mesh position={[0, -1.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[30, 12]} /><meshStandardMaterial color="#121726" /></mesh>
           {[0, 1, 2, 3].map(i => {
             const p = members[i]
             const x = [-0.65, 0.65, -1.8, 1.8][i]
@@ -127,24 +130,6 @@ export default function Lobby({ user, onSaved }) {
             )
           })}
         </Canvas>
-      </div>
-
-      {/* Interactive 4-Slot Selector Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[0, 1, 2, 3].map(i => {
-          const p = members[i]
-          return p ? (
-            <div key={i} className="panel !p-3 flex items-center justify-between">
-              <div><b className="text-sm block">{p.username}</b><span className="text-[11px] text-emerald">{p.me ? 'You (Ready)' : 'Connected'}</span></div>
-              <span className="badge emerald !text-[10px]">Slot {i + 1}</span>
-            </div>
-          ) : (
-            <button key={i} className="panel !p-3 border-dashed border-[#ffb547]/45 text-left cursor-pointer hover:border-[#ffb547]" onClick={() => setInviteOpen(true)}>
-              <b className="text-sm text-gold flex items-center gap-1"><IconPlus size={14} /> Empty Slot {i + 1}</b>
-              <span className="text-[11px] text-mute">Click to invite a friend</span>
-            </button>
-          )
-        })}
       </div>
 
       {inviteOpen && (
