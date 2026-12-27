@@ -39,3 +39,6 @@ assert c.post(f"/party/{lob['id']}/start", headers=d).status_code == 403
 assert c.post(f"/party/{lob['id']}/start", headers=a).json()["countdown"] > 0
 assert len(c.get("/week", headers=a).json()["days"]) == 7
 print("Party tests passed")
+
+assert c.get("/users/search?q=usr3", headers=a).json()[0]["username"] == "user3"
+print("Search test passed")

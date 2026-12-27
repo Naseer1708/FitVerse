@@ -37,6 +37,7 @@ function Auth({ onDone }) {
   const [forgot, setForgot] = useState(location.hash.startsWith('#reset='))
   const toast = useToast()
 
+  const [show, setShow] = useState(false)
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('')
     try {
@@ -71,7 +72,8 @@ function Auth({ onDone }) {
       <form onSubmit={submit} className="space-y-3.5">
         {isNew && input('username', 'text', 'Username (letters, numbers, _)', { pattern: '[A-Za-z0-9_]{3,20}', placeholder: 'arjun_fit' })}
         {input('email', 'email', 'Email', { placeholder: 'you@example.com' })}
-        {input('password', 'password', 'Password', { minLength: isNew ? 8 : 1, placeholder: '••••••••' })}
+        {input('password', show ? 'text' : 'password', 'Password', { minLength: isNew ? 8 : 1, placeholder: '••••••••' })}
+        <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show password</label>
         {isNew && (
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">

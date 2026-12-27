@@ -60,7 +60,11 @@ export function Rig({ female, pose, demo, style, variant = 'athlete', speaking =
 
     p[33].addVectors(p[11], p[12]).multiplyScalar(0.5)
     p[34].addVectors(p[23], p[24]).multiplyScalar(0.5)
-    if (skirt.current) skirt.current.position.copy(p[34])
+    if (skirt.current) {
+      const up = p[33].clone().sub(p[34]).normalize()
+      skirt.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up)
+      skirt.current.position.copy(p[34]).addScaledVector(up, -0.04)
+    }
 
     BONES.forEach(([a, b], i) => {
       const m = bones.current[i]
@@ -157,7 +161,7 @@ export function Rig({ female, pose, demo, style, variant = 'athlete', speaking =
             </mesh>
           ))}
           {/* Animated speaking mouth */}
-          <mesh ref={mouth} visible={!['happy', 'wow'].includes(L.face)} position={[0, -0.082, 0.184]} scale={[1, 0.45, 0.5]}>
+          <mesh ref={mouth} visible={!['happy', 'wow', 'grin', 'smirk'].includes(L.face)} position={[0, -0.082, 0.184]} scale={[1, 0.45, 0.5]}>
             <capsuleGeometry args={[0.022, 0.045, 8, 12]} />
             <meshStandardMaterial color={speaking ? '#e11d48' : '#9f3b46'} roughness={0.55} />
           </mesh>
@@ -185,7 +189,7 @@ export function Rig({ female, pose, demo, style, variant = 'athlete', speaking =
             <mesh position={[0, -0.12, -0.13]}><capsuleGeometry args={[0.14, 0.26, 12, 20]} /><meshStandardMaterial color={hairColor} /></mesh>
             {[-0.068, 0.068].map(x => <mesh key={x} position={[x * 1.15, 0.062, 0.2]} rotation={[0, 0, x < 0 ? 0.3 : -0.3]}><boxGeometry args={[0.07, 0.012, 0.01]} /><meshBasicMaterial color="#111" /></mesh>)}
             <mesh position={[0.15, 0.14, 0.1]}><sphereGeometry args={[0.045, 12, 12]} /><meshStandardMaterial color="#ff4f8b" /></mesh>
-            <mesh position={[0, -0.082, 0.2]} scale={[1.7, 0.6, 0.5]}><sphereGeometry args={[0.028, 16, 12]} /><meshStandardMaterial color="#e0336b" /></mesh>
+            
           </group>}
           {L.face === 'happy' && <mesh position={[0, -0.07, 0.2]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.055, 0.014, 8, 24, Math.PI]} /><meshBasicMaterial color="#7a1f2b" /></mesh>}
           {L.face === 'wow' && <mesh position={[0, -0.085, 0.2]}><torusGeometry args={[0.028, 0.012, 8, 24]} /><meshBasicMaterial color="#7a1f2b" /></mesh>}
@@ -194,6 +198,11 @@ export function Rig({ female, pose, demo, style, variant = 'athlete', speaking =
             <mesh><boxGeometry args={[0.05, 0.01, 0.01]} /><meshStandardMaterial color="#111" /></mesh></group>}
           {L.extra === 'cap' && <group position={[0, 0.13, 0]}><mesh><sphereGeometry args={[0.22, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={topColor} /></mesh><mesh position={[0, 0.01, 0.22]}><boxGeometry args={[0.24, 0.025, 0.16]} /><meshStandardMaterial color={topColor} /></mesh></group>}
           {L.extra === 'headphones' && <group><mesh><torusGeometry args={[0.235, 0.022, 8, 32, Math.PI]} /><meshStandardMaterial color="#222" /></mesh>{[-0.235, 0.235].map(x => <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.065, 0.065, 0.05, 20]} /><meshStandardMaterial color="#ff5d8f" /></mesh>)}</group>}
+          {L.face === 'grin' && <mesh position={[0, -0.07, 0.205]} rotation={[0, 0, Math.PI]}><circleGeometry args={[0.055, 24, 0, Math.PI]} /><meshBasicMaterial color="#ffffff" /></mesh>}
+          {L.face === 'smirk' && <mesh position={[0.015, -0.07, 0.205]} rotation={[0, 0, Math.PI + 0.35]}><torusGeometry args={[0.042, 0.011, 8, 24, Math.PI * 0.75]} /><meshBasicMaterial color="#7a1f2b" /></mesh>}
+          {(L.face === 'wink' || L.face === 'sleepy') && (L.face === 'wink' ? [0.068] : [-0.068, 0.068]).map(x => <group key={x} position={[x, 0.03, 0.222]}>
+            <mesh scale={[1, L.face === 'wink' ? 1 : 0.55, 0.35]} position={[0, L.face === 'wink' ? 0 : 0.018, 0]}><sphereGeometry args={[0.042, 16, 16]} /><meshStandardMaterial color={L.skin} /></mesh>
+            <mesh position={[0, -0.002, 0.018]}><boxGeometry args={[0.062, 0.01, 0.006]} /><meshBasicMaterial color="#222" /></mesh></group>)}
           {/* Athletic headband or Coach headset */}
           {bandColor && (
             <mesh position={[0, 0.105, 0]} rotation={[Math.PI / 2 - 0.22, 0, 0]}>

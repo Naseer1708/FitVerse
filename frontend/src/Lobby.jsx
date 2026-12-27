@@ -1,4 +1,5 @@
 import { BackWallBillboard } from './Journey'
+import ArenaFX from './ArenaFX'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
@@ -132,7 +133,7 @@ export default function Lobby({ user, onSaved }) {
           <ambientLight intensity={1} />
           <directionalLight position={[2, 4, 4]} intensity={2} />
           <pointLight position={[-3, 2, 2]} color="#ffb547" intensity={10} />
-          <group position={[0, 0, 17]}><BackWallBillboard /></group>
+          <group position={[0, 0, 17]}><BackWallBillboard /><ArenaFX /></group>
           <mesh position={[0, -1.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[30, 12]} /><meshStandardMaterial color="#121726" /></mesh>
           {[0, 1, 2, 3].map(i => {
             const p = members[i]

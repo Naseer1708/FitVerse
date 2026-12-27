@@ -1,3 +1,4 @@
+import FriendSearch from './FriendSearch'
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import { useToast } from './ui'
@@ -19,10 +20,7 @@ export default function Friends({ tick }) {
         <h2 className="!m-0">Friends & Head-to-Head</h2>
         {data && <span className="badge gold">🔥 {data.me.streak} day streak · {data.me.score} XP</span>}
       </div>
-      <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); act('/friends/requests', Object.fromEntries(new FormData(e.target)), 'POST', 'Friend request sent!'); e.target.reset() }}>
-        <input className="field flex-1 min-w-[200px]" name="username" required placeholder="Enter friend's username…" />
-        <button className="btn">Send request</button>
-      </form>
+      <FriendSearch onAdd={username => act('/friends/requests', { username }, 'POST', 'Friend request sent!')} />
       {msg && <p role="alert" className="text-rose-300 text-sm">{msg}</p>}
       {data && !data.friends.length && <p className="text-mute text-sm py-4">No friends yet. Add an athlete by username to compare stats and invite them to your 3D gym!</p>}
       <div className="grid md:grid-cols-2 gap-4">

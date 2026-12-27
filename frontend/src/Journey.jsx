@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 import * as THREE from 'three'
 import { Rig } from './Avatar'
 import { Gymmates, SquadPads } from './Squad'
+import ArenaFX from './ArenaFX'
 import { useI18n } from './i18n'
 import { api } from './api'
 import { Charts, DailyBriefing } from './Extra'
@@ -180,7 +181,7 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
           <pointLight position={[-3, 1.5, -10]} color="#ffb547" intensity={20} />
           <pointLight position={[3, 1.5, -6]} color="#8b6bff" intensity={15} />
           <pointLight position={[0, 2.2, -16]} color="#38bdf8" intensity={16} />
-          <Camera t={t} /><Gym /><Gymmates /><SquadPads user={user} /><Rig female={female} />
+          <Camera t={t} /><Gym /><Gymmates /><SquadPads user={user} /><ArenaFX /><Rig female={female} />
         </Canvas>
 
         {/* Scroll Rail ending cleanly at Ranks */}
@@ -261,7 +262,7 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
         {/* Beat 2: Merged Strength Zone + Hub + Live Analytics + Daily Briefing — ALL visible at once */}
         <div ref={beat(2)} data-win=".36,.56" className="beat">
           <div className="beat-pad justify-center gap-3 overflow-y-auto">
-            <div className="max-w-6xl mx-auto w-full space-y-3 interactive">
+            <div className="strength max-w-6xl mx-auto w-full space-y-4 interactive">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="badge violet">Training Hub & Live Analytics</span>
@@ -281,9 +282,7 @@ export default function Journey({ user, stats, me, mine, tier, tick }) {
         </div>
 
         <div ref={beat(3)} data-win=".58,.86" className="beat">
-          <div className="beat-pad justify-end items-center">
-            <NavLink to="/rivalry" className="btn"><IconSwords size={17} /> Enter Rival Lobby</NavLink>
-          </div>
+          <NavLink to="/rivalry" className="btn enter"><IconSwords size={22} /> Enter Rival Lobby</NavLink>
         </div>
 
         {/* Beat 4: Final Stop — Scroll ENDS cleanly right here! */}

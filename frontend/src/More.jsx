@@ -18,7 +18,7 @@ export function FeedbackList() {
   useEffect(() => { api('/admin/feedback').then(setList).catch(() => {}) }, [])
   return <section><h2>User feedback ({list.length})</h2>{list.map(f => <p key={f.id}><b>{f.username}</b>: {f.text}</p>)}</section>
 }
-const PICKS = { gender: ['male', 'female'], face: ['calm', 'happy', 'wow'], extra: ['none', 'glasses', 'shades', 'cap', 'headphones'] }
+const PICKS = { gender: ['male', 'female'], face: ['calm', 'happy', 'wow', 'grin', 'smirk', 'wink', 'sleepy'], extra: ['none', 'glasses', 'shades', 'cap', 'headphones'] }
 export function Looks({ user }) {
   const [v, setV] = useState({ gender: user.gender, face: look.face || 'calm', extra: look.extra || 'none' }), [msg, setMsg] = useState('')
   const pick = (k, x) => { const next = { ...v, [k]: x }; Object.assign(look, next); setV(next) }
