@@ -141,3 +141,7 @@ python test_community.py
 6. Open **Nutrition (`/food`)** → test the **AI Desi Meal Estimator** & **Document AI** label scanner.
 7. Open **Global Chat (`/chat`)** → test **Sarvam Prism** safety + **Translate Recent**.
 8. Open **Sarvam AI Hub (`/sarvam`)** → inspect live call counters across all 7 integrated products!
+
+## Docker
+
+`docker compose up --build`, then open http://localhost:8080. The API reads `backend/.env`; with PostgreSQL it needs `DATABASE_URL` and `SECRET_KEY`.

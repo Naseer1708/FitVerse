@@ -8,6 +8,10 @@ import { I18nProvider, LangSwitcher, useI18n } from './i18n'
 import { AuroraBackdrop, ToastProvider, useToast } from './ui'
 import Landing from './Landing'
 import Menu from './Menu'
+import AutoTranslate from './AutoTranslate'
+import { DobField, CountryField } from './Fields'
+import Logo from './Logo'
+import Portal from './Portal'
 import { FeedbackButton, FeedbackList, Looks } from './More'
 import TopActions from './TopActions'
 import Journey from './Journey'
@@ -60,9 +64,9 @@ function Auth({ onDone }) {
 
   if (forgot) return <Forgot onBack={() => setForgot(false)} />
   return (
-    <main className="max-w-md mx-auto panel card-accent space-y-5 !p-7">
+    <main className="max-w-md mx-auto panel authcard space-y-5 !p-7">
       <div className="text-center space-y-1">
-        <div className="inline-flex items-center gap-2 logo justify-center"><span className="logo-mark">F</span>FITVERSE</div>
+        <div className="inline-flex items-center gap-2 logo justify-center"><Logo />FITVERSE</div>
         <p className="text-mute text-sm">Your body. Your avatar. Your arena.</p>
       </div>
       <div className="grid grid-cols-2 p-1 rounded-xl bg-black/5 border border-black/10">
@@ -71,7 +75,7 @@ function Auth({ onDone }) {
       </div>
       <form onSubmit={submit} className="space-y-3.5">
         {isNew && input('username', 'text', 'Username (letters, numbers, _)', { pattern: '[A-Za-z0-9_]{3,20}', placeholder: 'arjun_fit' })}
-        {input('email', 'email', 'Email', { placeholder: 'you@example.com' })}
+        {input('email', isNew ? 'email' : 'text', isNew ? 'Email' : 'Username or email', { placeholder: isNew ? 'you@example.com' : 'arjun_fit or you@example.com', autoComplete: 'username' })}
         {input('password', show ? 'text' : 'password', 'Password', { minLength: isNew ? 8 : 1, placeholder: '••••••••' })}
         <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show password</label>
         {isNew && (
@@ -80,8 +84,8 @@ function Auth({ onDone }) {
               <span className="block mb-1 font-semibold">Gender</span>
               <select className="field" name="gender"><option value="female">Female</option><option value="male">Male</option></select>
             </label>
-            {input('country', 'text', 'Country', { minLength: 2, defaultValue: 'India' })}
-            <div className="col-span-2">{input('birth_date', 'date', 'Date of birth')}</div>
+            <CountryField />
+            <DobField />
           </div>
         )}
         {error && <p role="alert" className="text-sm text-rose-600 bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5">{error}</p>}
@@ -128,7 +132,7 @@ function Shell({ user, children, onLogout }) {
     <>
       <AuroraBackdrop />
       <header className="topnav !m-0">
-        <NavLink to="/" className="logo"><span className="logo-mark">F</span>FITVERSE</NavLink>
+        <NavLink to="/" className="logo"><Logo />FITVERSE</NavLink>
         <Menu user={user} />
         <div className="flex items-center gap-2 ml-auto">
           <TopActions user={user} />
@@ -163,7 +167,7 @@ function Dashboard({ user, onLogout }) {
   }, [])
   const saved = () => setTick(t => t + 1)
   const extra = show => <Extras key={show} show={show} tick={tick} onSaved={saved} />
-  if (!ready) return <div className="min-h-screen grid place-items-center"><AuroraBackdrop /><p className="text-mute">Dressing your 3D avatar…</p></div>
+  if (!ready) return <Portal />
   return (
     <HashRouter>
       <Shell user={user} onLogout={onLogout}>
@@ -197,12 +201,14 @@ function App() {
   useEffect(() => {
     if (loading) api('/auth/me').then(setUser).catch(() => sessionStorage.removeItem('token')).finally(() => setLoading(false))
   }, [])
+  const [intro, setIntro] = useState(false)
   async function logout() {
     await api('/auth/logout', undefined, 'POST').catch(() => {})
     sessionStorage.removeItem('token'); setUser(null)
   }
-  if (loading) return <div className="min-h-screen grid place-items-center"><AuroraBackdrop /><p className="text-mute">Loading FitVerse…</p></div>
-  return user ? <Dashboard user={user} onLogout={logout} /> : <Landing><Auth onDone={setUser} /></Landing>
+  if (loading) return <Portal />
+  return user ? <><Dashboard user={user} onLogout={logout} />{intro && <Portal onEnd={() => setIntro(false)} />}</>
+    : <Landing><Auth onDone={u => { setIntro(true); setUser(u) }} /></Landing>
 }
 
 createRoot(document.getElementById('root')).render(
@@ -210,6 +216,7 @@ createRoot(document.getElementById('root')).render(
     <I18nProvider>
       <ToastProvider>
         <App />
+      <AutoTranslate />
       </ToastProvider>
     </I18nProvider>
   </StrictMode>

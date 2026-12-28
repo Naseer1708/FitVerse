@@ -885,3 +885,34 @@ body > .dock { position: fixed; bottom: calc(.6rem + env(safe-area-inset-bottom)
 .results button { padding: .4rem .9rem; border-radius: 99px; border: 1px solid #ffffff33; background: #ffffff10; color: inherit; cursor: pointer; }
 .hovercard { position: absolute; z-index: 30; top: calc(100% + .5rem); left: 0; display: grid; gap: .35rem; min-width: 240px; padding: 1rem; border-radius: 18px; background: #14112af2; border: 1px solid #8b5cff66; box-shadow: 0 20px 40px #0008; }
 @media (max-width: 1100px) { .beat a.enter { bottom: 6rem; padding: .9rem 1.2rem; font-size: 1rem; } .fb { bottom: 6rem; } }
+/* logo, entrance, login card */
+.fvlogo { flex: none; filter: drop-shadow(0 6px 14px #ff7a1a66); }
+.portal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #fff; background: radial-gradient(circle, #2b1a55, #07070f 70%); }
+.portal > * { grid-area: 1 / 1; }
+.portal.leaving { animation: portal-out .7s 2.1s ease-in forwards; }
+.core { display: grid; justify-items: center; gap: .6rem; z-index: 2; animation: core-in .8s cubic-bezier(.2,1.6,.4,1) both; }
+.core b { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: .25em; background: linear-gradient(90deg, #ffd27a, #ff7a1a, #b9a1ff); -webkit-background-clip: text; color: transparent; }
+.core small { opacity: .8; letter-spacing: .2em; text-transform: uppercase; }
+.core .ef { stroke-dasharray: 1; animation: draw 1s .3s ease both; }
+.ring { width: 160px; height: 160px; border-radius: 50%; border: 2px solid #ffb547; opacity: 0; animation: ring 1.5s ease-out infinite; }
+.streak-line { width: 40vmax; height: 2px; transform-origin: left; place-self: center; margin-left: 40vmax; background: linear-gradient(90deg, transparent, #b9a1ff); transform: rotate(var(--r)); opacity: 0; animation: warp 1.1s ease-in infinite; }
+@keyframes draw { from { stroke-dashoffset: 1; } } @keyframes core-in { from { opacity: 0; scale: .4; } }
+@keyframes ring { 0% { scale: .5; opacity: .9; } 100% { scale: 7; opacity: 0; } }
+@keyframes warp { 0% { opacity: 0; translate: 0; scale: .2; } 50% { opacity: .8; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes portal-out { to { opacity: 0; scale: 1.5; visibility: hidden; } }
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+main.authcard { position: relative; border: 3px solid transparent !important; border-radius: 30px; background: linear-gradient(#fffdf9, #fff6ea) padding-box, conic-gradient(from var(--spin), #ffb547, #ff5d8f, #8b5cff, #2ce6a8, #ffb547) border-box !important; box-shadow: 0 0 45px #8b5cff40, 0 30px 70px #ff7a1a33; animation: spin 5s linear infinite, core-in .7s both; }
+main.authcard .fvlogo { animation: bob-logo 2s ease-in-out infinite alternate; }
+@keyframes spin { to { --spin: 360deg; } } @keyframes bob-logo { to { translate: 0 -6px; rotate: 6deg; } }
+/* strength zone: readable and using the screen */
+.beat:has(.strength) { background: rgba(7, 8, 18, .86); backdrop-filter: blur(9px); }
+.beat:has(.strength) .beat-pad { zoom: 1; justify-content: safe center; padding-inline: 2vw; }
+.strength { max-width: none !important; width: min(96%, 1600px); font-size: 1.1rem; }
+.strength .panel, .strength [class*="panel"] { min-height: min(34vh, 340px); background: linear-gradient(135deg, rgba(64,45,120,.62), rgba(30,26,52,.72)) !important; border-color: #b9a1ff66; color: #fff; }
+.strength > .panel:not(:last-child), .strength > :nth-child(2) { min-height: 0; }
+.strength p, .strength span, .strength small { color: #f2eeff; } .strength h2 { font-size: 2.3rem !important; } .strength h3 { font-size: 1.45rem; }
+@media (min-height: 850px) and (min-width: 1100px) { .strength { zoom: 1.08; } }
+@media (prefers-reduced-motion: reduce) { .portal *, main.authcard { animation: none !important; } }
+.suggest { position: absolute; z-index: 40; left: 0; right: 0; margin-top: .25rem; padding: .3rem; border-radius: 14px; background: #fff; color: #14112a; border: 1px solid #ddd; box-shadow: 0 16px 36px #0003; max-height: 15rem; overflow-y: auto; }
+.suggest li { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; border: 0; }
+.suggest li:hover { background: #fff0d6; }

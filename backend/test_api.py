@@ -81,3 +81,9 @@ a = c.post("/duels", json=q, headers=h).json(); b = c.post("/duels", json=q, hea
 assert a["id"] == b["id"] and b["opponent"] == "asha_1"
 assert c.post(f"/duels/{a['id']}/score", json={"reps": 5}, headers=h).status_code == 409  # countdown
 print("Reset and rivalry tests passed")
+
+assert c.post("/auth/login", json={"email": "ravi", "password": "newpass123"}).status_code == 200
+assert c.post("/auth/login", json={"email": "ravi", "password": "nope"}).status_code == 401
+import more; more.sarvam = lambda path, **kw: {"translated_text": "x:" + kw["json"]["input"]}
+assert c.post("/i18n", json={"language": "te-IN", "texts": ["Log in"]}).json()["out"] == ["x:Log in"]
+print("Login and translation tests passed")

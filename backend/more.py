@@ -1,6 +1,9 @@
 import difflib
+from concurrent.futures import ThreadPoolExecutor
+from typing import Annotated
+from features import sarvam
 from typing import Literal
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from db import Extra, Feedback, User
@@ -51,3 +54,24 @@ def search(q: str, u=Depends(current_user), db=Depends(get_db)):
         s = stats(db, x.id)
         out.append({"username": name, "country": x.country, "score": s["score"], "streak": s["streak"]})
     return out
+
+MAYURA = {"hi-IN", "bn-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "pa-IN", "od-IN"}
+translated = {}  # interface text is the same for everyone, so translate it once
+
+class Page(BaseModel):
+    language: str = Field(pattern=r"^[a-z]{2,3}-IN$")
+    texts: list[Annotated[str, Field(max_length=200)]] = Field(max_length=40)
+
+@router.post("/i18n")
+def interface(body: Page, request: Request):
+    limit(f"i18n:{request.headers.get('x-forwarded-for', request.client.host).split(',')[0]}", 40, 60)
+    def one(text):
+        key = (body.language, text)
+        if key not in translated:
+            out = sarvam("translate", json={"input": text, "source_language_code": "en-IN", "target_language_code": body.language,
+                         "model": "mayura:v1" if body.language in MAYURA else "sarvam-translate:v1"})["translated_text"]
+            if len(translated) > 8000: translated.clear()
+            translated[key] = out
+        return translated[key]
+    with ThreadPoolExecutor(8) as pool:
+        return {"out": list(pool.map(one, body.texts))}

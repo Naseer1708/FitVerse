@@ -6,6 +6,13 @@ import { look } from './look'
 
 export function FeedbackButton() {
   const [open, setOpen] = useState(false), [msg, setMsg] = useState('')
+  useEffect(() => {
+    if (!open) return
+    const away = e => { if (!e.target.closest?.('.fb')) setOpen(false) }
+    const close = () => setOpen(false)
+    document.addEventListener('pointerdown', away); addEventListener('hashchange', close)
+    return () => { document.removeEventListener('pointerdown', away); removeEventListener('hashchange', close) }
+  }, [open])
   const send = e => {
     e.preventDefault()
     api('/feedback', Object.fromEntries(new FormData(e.target))).then(() => { setMsg('Thank you! The admin got it.'); e.target.reset() }).catch(x => setMsg(x.message))

@@ -53,7 +53,7 @@ class Register(BaseModel):
         return v
 
 class Login(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=254)  # email or username
     password: str = Field(max_length=72)
 
 def public(u: User):
@@ -96,10 +96,11 @@ def register(body: Register, db=Depends(get_db)):
 
 @app.post("/auth/login")
 def login(body: Login, db=Depends(get_db)):
-    limit(f"login:{body.email.lower()}", 10, 900)
-    u = db.scalar(select(User).where(User.email == body.email.lower()))
+    who = body.email.strip().lower()
+    u = db.scalar(select(User).where(User.username == who if "@" not in who else User.email == who))
+    limit(f"login:{u.id if u else who}", 10, 900)
     if not u or not bcrypt.checkpw(body.password.encode()[:72], u.password_hash.encode()):
-        raise HTTPException(401, "Wrong email or password")
+        raise HTTPException(401, "Wrong username, email or password")
     check_blocked(db, u)
     return session_for(u)
 
