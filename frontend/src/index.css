@@ -900,10 +900,7 @@ body > .dock { position: fixed; bottom: calc(.6rem + env(safe-area-inset-bottom)
 @keyframes ring { 0% { scale: .5; opacity: .9; } 100% { scale: 7; opacity: 0; } }
 @keyframes warp { 0% { opacity: 0; translate: 0; scale: .2; } 50% { opacity: .8; } 100% { opacity: 0; scale: 1.6; } }
 @keyframes portal-out { to { opacity: 0; scale: 1.5; visibility: hidden; } }
-@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-main.authcard { position: relative; border: 3px solid transparent !important; border-radius: 30px; background: linear-gradient(#fffdf9, #fff6ea) padding-box, conic-gradient(from var(--spin), #ffb547, #ff5d8f, #8b5cff, #2ce6a8, #ffb547) border-box !important; box-shadow: 0 0 45px #8b5cff40, 0 30px 70px #ff7a1a33; animation: spin 5s linear infinite, core-in .7s both; }
-main.authcard .fvlogo { animation: bob-logo 2s ease-in-out infinite alternate; }
-@keyframes spin { to { --spin: 360deg; } } @keyframes bob-logo { to { translate: 0 -6px; rotate: 6deg; } }
+main.authcard { border: 1px solid #ffb54766 !important; border-radius: 24px; background: #fffdf9 !important; box-shadow: 0 20px 50px #0000001a; }
 /* strength zone: readable and using the screen */
 .beat:has(.strength) { background: rgba(7, 8, 18, .86); backdrop-filter: blur(9px); }
 .beat:has(.strength) .beat-pad { zoom: 1; justify-content: safe center; padding-inline: 2vw; }
