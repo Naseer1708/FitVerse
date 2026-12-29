@@ -119,3 +119,24 @@ def reps(lid: int, body: Reps, u=Depends(current_user), db=Depends(get_db)):
     if t < 0 or t > SECONDS + 8 or body.reps > min(t, SECONDS) * 1.2 + 1: raise HTTPException(422, "Rep count rejected")
     m.reps, m.seen_at = max(m.reps, body.reps), now()
     out = view(db, lobby, u); db.commit(); return out
+
+# chat, voice-call setup and current exercise; kept in memory (one server process)
+chats, signals, doing = {}, {}, {}
+
+class Talk(BaseModel):
+    text: str = Field(default="", max_length=200)
+    exercise: str = Field(default="", max_length=10)
+    send: list[dict] = Field(default=[], max_length=6)
+
+@router.post("/party/{lid}/talk")
+def talk(lid: int, body: Talk, u=Depends(current_user), db=Depends(get_db)):
+    member(db, lid, u)
+    if body.text.strip(): chats[lid] = [*chats.get(lid, []), {"from": u.username, "text": body.text.strip()}][-30:]
+    if body.exercise: doing[u.id] = body.exercise; doing[u.username] = body.exercise
+    for s in body.send:
+        if len(str(s)) < 12000: signals.setdefault((lid, str(s.get("to"))), []).append({"from": u.username, "data": s.get("data")})
+    return {"chat": chats.get(lid, []), "signals": signals.pop((lid, u.username), []), "doing": {k: v for k, v in doing.items() if isinstance(k, str)}}
+
+@router.delete("/party", status_code=204)
+def leave(u=Depends(current_user), db=Depends(get_db)):
+    db.execute(delete(Member).where(Member.user_id == u.id)); db.commit()

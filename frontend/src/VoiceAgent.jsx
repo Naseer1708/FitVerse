@@ -3,7 +3,6 @@ import { api } from './api'
 
 const PAGES = { home: '/', dashboard: '/', workout: '/workout', squad: '/rivalry', lobby: '/rivalry', run: '/run', coach: '/coach', chat: '/chat', contest: '/events', clash: '/events/weekly',
   friend: '/friends', nutrition: '/food', food: '/food', studio: '/studio', avatar: '/studio', rank: '/board', leaderboard: '/board', health: '/health' }
-const HELP = 'Say open, then a page name. Say click, then a button name. You can also say read screen, what can I click, type, scroll down, go back, log out, or voice mode off. Anything else goes to your coach.'
 const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
 // "Arjun underscore one two at gmail dot com" -> arjun_12@gmail.com
@@ -21,6 +20,14 @@ export function spelled(heard) {
 const label = e => (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ')
 const clickable = () => [...document.querySelectorAll('button,a[href]')].filter(e => e.offsetParent !== null && !e.closest('.voice') && label(e))
 
+const pairs = t => { const x = t.toLowerCase().replace(/[^a-z0-9]/g, ''); return Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2)) }
+const alike = (a, b) => { const x = pairs(a), y = pairs(b); if (!x.length || !y.length) return 0; const left = [...y]; let n = 0; for (const p of x) { const i = left.indexOf(p); if (i >= 0) { n++; left.splice(i, 1) } } return 2 * n / (x.length + y.length) }
+function closest(said) {
+  let best, top = 0
+  for (const e of clickable()) { const t = label(e).toLowerCase().slice(0, 60), score = t.includes(said) ? 1 : alike(said, t); if (score > top) { top = score; best = e } }
+  return top >= 0.45 ? best : null
+}
+
 export default function VoiceAgent() {
   const [on, setOn] = useState(() => sessionStorage.getItem('voice') === '1'), [status, setStatus] = useState('')
   const live = useRef(false), player = useRef(new Audio())
@@ -29,7 +36,7 @@ export default function VoiceAgent() {
     if (!live.current) return
     setStatus(text)
     try { await play((await api('/agent/say', { text: text.slice(0, 600) })).audio) }
-    catch { await new Promise(done => { const u = new SpeechSynthesisUtterance(text); u.onend = u.onerror = done; speechSynthesis.speak(u) }) }
+    catch { await new Promise(done => { const u = new SpeechSynthesisUtterance(text); u.voice = speechSynthesis.getVoices().find(x => /female|zira|heera|neerja|samantha|veena/i.test(x.name)) || null; u.onend = u.onerror = done; speechSynthesis.speak(u) }) }
   }
   const play = audio => new Promise(done => { const p = player.current; p.src = 'data:audio/wav;base64,' + audio; p.onended = p.onerror = done; p.play().catch(done) })
 
@@ -41,13 +48,15 @@ export default function VoiceAgent() {
     const rec = new MediaRecorder(stream), parts = []
     rec.ondataavailable = e => parts.push(e.data)
     const stopped = new Promise(r => (rec.onstop = r))
-    let spoke = false, quiet = Date.now()
+    let spoke = false, quiet = Date.now(), floor = 0
     const begun = Date.now()
     rec.start(); setStatus('Listening…')
     const watch = setInterval(() => {
       meter.getByteTimeDomainData(data)
-      if (data.some(v => Math.abs(v - 128) > 12)) { spoke = true; quiet = Date.now() }
-      if (!live.current || (spoke && Date.now() - quiet > 1600) || Date.now() - begun > (spoke ? 15000 : 8000)) { clearInterval(watch); rec.stop() }
+      const level = data.reduce((m, x) => Math.max(m, Math.abs(x - 128)), 0)
+      if (Date.now() - begun < 300) floor = Math.max(floor, Math.min(level, 20))
+      else if (level > floor + 9) { spoke = true; quiet = Date.now() }
+      if (!live.current || (spoke && Date.now() - quiet > (exact ? 1500 : 800)) || Date.now() - begun > (spoke ? (exact ? 12000 : 6000) : 7000)) { clearInterval(watch); rec.stop() }
     }, 100)
     await stopped
     stream.getTracks().forEach(t => t.stop()); ctx.close()
@@ -65,52 +74,71 @@ export default function VoiceAgent() {
     }
     return ''
   }
-  async function login() {
-    const who = spelled(await ask('Please say your username. For an email, say it with at and dot.', true))
+  const wait = ms => new Promise(r => setTimeout(r, ms))
+  const loggedIn = () => !!sessionStorage.getItem('token')
+  const box = name => document.querySelector(`form [name="${name === 'username' ? 'email' : 'password'}"]`)
+  const set = (el, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })) }
+  const press = words => { const hit = closest(words); hit?.click(); return !!hit }
+
+  // credentials are heard and filled here; they are never sent to the language model
+  async function fill(field) {
+    clickable().find(e => /^log ?in$/i.test(label(e)))?.click()
+    await wait(300)
+    const el = box(field)
+    if (!el) return say('The login form is not on this screen.')
+    set(el, ''); el.scrollIntoView({ block: 'center' })
+    const heard = await ask(field === 'username' ? 'Tell me your username or email.' : 'Spell your password, or say type to use the keyboard. People nearby may hear you.', true)
     if (!live.current) return
-    if (!/^(yes|yeah|correct|yep)/i.test(await ask(`I heard ${who.split('').join(' ')}. Is that correct? Say yes or no.`))) return
-    const how = await ask('For your password, say speak, or say type to use the keyboard. Speaking it can be heard by people near you.')
-    let password = ''
-    if (/speak/i.test(how)) password = spelled(await ask('Spell your password one character at a time. Say capital before a capital letter.', true))
-    const form = document.querySelector('input[type="password"],input[name="password"]')?.form
-    if (!form) return say('I cannot find the login form. Say click log in.')
-    const set = (el, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })) }
-    set(form.querySelector('[name="email"]'), who)
-    const box = form.querySelector('[name="password"]')
-    if (!password) { box.focus(); await say('Type your password and press Enter.') }
-    else { set(box, password); form.requestSubmit() }
-    for (let i = 0; i < 90 && live.current && !sessionStorage.getItem('token'); i++) await new Promise(r => setTimeout(r, 1000))
-    if (sessionStorage.getItem('token')) await say('You are logged in. ' + HELP)
-    else await say('Login did not work. Let us try again.')
+    if (field === 'password' && /^type\b/i.test(heard)) { el.focus(); return say('Type it and press Enter.') }
+    set(el, spelled(heard))
+    await say(field === 'username' ? `Username ${spelled(heard)} filled.` : 'Password filled.')
+  }
+  async function submit() {
+    box('password')?.form.requestSubmit()
+    await say('Logging you in. The server may take a minute.')
+    for (let i = 0; i < 90 && live.current && !loggedIn(); i++) await wait(1000)
+    await say(loggedIn() ? 'You are logged in. Just tell me what you want to do.' : 'That did not work. Say fill my username or fill my password to try again.')
+    if (!loggedIn() && box('password')) set(box('password'), '')
+  }
+  // on the login screen, ask for whatever is still empty
+  async function login() {
+    const user = box('username'), pass = box('password')
+    if (user && !user.value) return fill('username')
+    if (pass && !pass.value && document.activeElement !== pass) return fill('password')
+    if (pass?.value) return submit()
+    const heard = await listen()
+    if (heard) await command(heard)
+  }
+  async function run(a, heard) {
+    if (a.do === 'off') return setOn(false)
+    if (a.do === 'fill') return fill(a.field === 'password' ? 'password' : 'username')
+    if (a.do === 'open' && loggedIn()) { location.hash = PAGES[String(a.page).replace(/s$/, '')] ?? '/'; return wait(900) }
+    if (a.do === 'workout' && loggedIn()) {
+      location.hash = '/workout'; await wait(900)
+      press(String(a.exercise || 'squat')); await wait(900)
+      if (!press('start workout')) await say('The workout screen is still loading. Say start workout again.')
+      return
+    }
+    if (a.do === 'finish') return press('finish')
+    if (a.do === 'click') { if (!press(String(a.label))) await say('I could not find that here.'); return wait(700) }
+    if (a.do === 'back') return history.back()
+    if (a.do === 'scroll') return window.scrollBy({ top: innerHeight * (a.dir === 'up' ? -.8 : .8), behavior: 'smooth' })
+    if (a.do === 'logout') return press('log out')
+    if (a.do === 'read') return say((document.querySelector('main')?.innerText || 'Nothing to read').replace(/\s+/g, ' '))
+    if (a.do === 'type') { const el = document.querySelector('main input:not([type="hidden"]):not([type="password"]),main textarea'); if (el) { el.focus(); document.execCommand('selectAll'); document.execCommand('insertText', false, String(a.value)) } return }
+    if (a.do === 'ask_coach' && loggedIn()) { const r = await api('/voice/coach-response', { text: heard.slice(0, 300) }); setStatus(r.reply); return r.audio ? play(r.audio) : say(r.reply) }
   }
   async function command(heard) {
-    const text = heard.toLowerCase().replace(/[.!?,]/g, '').trim()
-    if (/voice mode (off|of)/.test(text)) { await say('Voice mode off.'); return setOn(false) }
-    if (/^help|what can i say/.test(text)) return say(HELP)
-    if (/read (the )?(screen|page)/.test(text)) return say((document.querySelector('main')?.innerText || 'Nothing to read').replace(/\s+/g, ' '))
-    if (/what can i (click|press)/.test(text)) return say(clickable().slice(0, 15).map(label).join(', '))
-    if (/^go back/.test(text)) { history.back(); return say('Going back') }
-    if (/^scroll (down|up)/.test(text)) return window.scrollBy({ top: innerHeight * (text.includes('up') ? -.8 : .8), behavior: 'smooth' })
-    if (/log ?out/.test(text)) { clickable().find(e => /log ?out/i.test(label(e)))?.click(); return say('Logged out') }
-    const page = /^(open|go to|show)\b/.test(text) && Object.keys(PAGES).find(k => text.includes(k))
-    if (page) { location.hash = PAGES[page]; return say('Opened ' + page) }
-    const typing = text.match(/^type (.+)/)
-    if (typing) {
-      const el = document.querySelector('main input:not([type="hidden"]):not([type="password"]),main textarea')
-      if (!el) return say('There is no text box here')
-      el.focus(); document.execCommand('selectAll'); document.execCommand('insertText', false, typing[1]); return say('Typed. Say click send or click add.')
+    if (/voice mode (off|of)/i.test(heard)) { await say('Voice mode off.'); return setOn(false) }
+    setStatus(`You said: ${heard}`)
+    let plan
+    try {
+      plan = await api('/agent/think', { text: heard.slice(0, 300), page: location.hash || '/', logged_in: loggedIn(), buttons: clickable().slice(0, 50).map(e => label(e).slice(0, 40)) })
+    } catch {  // language model unavailable: press the closest button
+      return say(press(heard.toLowerCase().replace(/[.!?]/g, '')) ? 'Done' : 'I could not reach my brain. Please try again.')
     }
-    const press = text.match(/^(?:click|press|tap|select|choose|start|finish) (.+)/)
-    if (press) {
-      const want = /^(start|finish)/.test(text) ? text : press[1]
-      const hit = clickable().find(e => label(e).toLowerCase().includes(want))
-      if (hit) { hit.click(); return say('Done') }
-      return say(`I cannot find ${want}. Say what can I click.`)
-    }
-    if (!sessionStorage.getItem('token')) return say('Please log in first. Say log in.')
-    const r = await api('/voice/coach-response', { text: heard.slice(0, 300) })
-    setStatus(r.reply)
-    return r.audio ? play(r.audio) : say(r.reply)
+    if (plan.say) await say(plan.say)
+    for (const a of plan.actions) if (live.current) await run(a, heard)
   }
 
   useEffect(() => {
@@ -121,10 +149,10 @@ export default function VoiceAgent() {
     const reps = new MutationObserver(() => { const n = document.querySelector('.arena .count')?.textContent; if (n && n !== count) { count = n; if (+n) speechSynthesis.speak(new SpeechSynthesisUtterance(n)) } })
     reps.observe(document.body, { subtree: true, childList: true, characterData: true })
     ;(async () => {
-      await say('Voice mode on.')
+      await say('Voice mode on. I am Nova. Speak naturally.')
       while (live.current) {
         try {
-          if (!sessionStorage.getItem('token')) { await login(); continue }
+          if (!loggedIn()) { await login(); continue }
           const heard = await listen()
           if (heard && live.current) await command(heard)
         } catch (e) {
@@ -150,7 +178,7 @@ export default function VoiceAgent() {
     navigator.permissions?.query({ name: 'microphone' }).then(p => {
       if (p.state !== 'granted' || stop) return
       wake = new Speech(); wake.continuous = true; wake.lang = 'en-IN'
-      wake.onresult = e => { if (/voice mode on/i.test(e.results[e.results.length - 1][0].transcript)) setOn(true) }
+      wake.onresult = e => { if (/voice mode on|hey nova/i.test(e.results[e.results.length - 1][0].transcript)) setOn(true) }
       wake.onend = () => { if (!stop) wake.start() }
       wake.start()
     }).catch(() => {})

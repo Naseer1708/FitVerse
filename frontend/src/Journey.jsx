@@ -33,6 +33,8 @@ function Camera({ t }) {
     const [p0, c0, l0] = KEYS[i - 1], [p1, c1, l1] = KEYS[i]
     const k = ease(Math.min(1, Math.max(0, (t.current - p0) / (p1 - p0))))
     camera.position.fromArray(c0).lerp(a.fromArray(c1), k)
+    const wide = camera.aspect < 0.8 ? 74 : 50
+    if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix() }
     camera.lookAt(a.fromArray(l0).lerp(b.fromArray(l1), k))
   })
   return null

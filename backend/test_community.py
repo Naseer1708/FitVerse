@@ -42,3 +42,10 @@ print("Party tests passed")
 
 assert c.get("/users/search?q=usr3", headers=a).json()[0]["username"] == "user3"
 print("Search test passed")
+
+room = c.post("/party", json={"exercise": "curl", "public": False}, headers=a).json()
+t = c.post(f"/party/{room['id']}/talk", json={"text": "hello"}, headers=a).json()
+assert t["chat"][-1]["text"] == "hello"
+assert c.post(f"/party/{room['id']}/talk", json={"text": "x"}, headers=d).status_code == 404
+assert c.delete("/party", headers=a).status_code == 204
+print("Lobby chat tests passed")

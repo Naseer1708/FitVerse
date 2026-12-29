@@ -148,4 +148,8 @@ python test_community.py
 
 ## Voice mode
 
-Press **Alt+V** or the Voice mode button, or say "voice mode on" once the microphone is allowed (Chrome and Edge). It logs you in by voice and controls pages and buttons, using Sarvam Saaras, Bulbul and 105B.
+Press **Alt+V** or the Voice mode button, or say "voice mode on" once the microphone is allowed (Chrome and Edge). The guide, Nova, understands natural requests with Sarvam 105B, hears with Saaras and speaks with Bulbul. Passwords are never sent to the language model.
+
+## Squad lobby
+
+Quick 1v1 with a bot after 8 seconds if nobody joins, private squads of up to 4, squad chat, peer-to-peer voice, rivals’ avatars and rep counts, and exercise switching during a match.

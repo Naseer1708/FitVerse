@@ -1,5 +1,3 @@
-import { BackWallBillboard } from './Journey'
-import ArenaFX from './ArenaFX'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
@@ -7,207 +5,129 @@ import { api } from './api'
 import { Rig } from './Avatar'
 import { Label, usePresence } from './Squad'
 import Workout from './Workout'
-import BotDuel from './BotDuel'
-import { useToast } from './ui'
-import { IconSwords, IconUsers, IconPlus, IconTrophy } from './Icons'
+import useVoiceChat from './useVoiceChat'
 
-const NAMES = {
-  squat: 'Squats',
-  pushup: 'Push-ups',
-  curl: 'Curls',
-  lunge: 'Lunges',
-  press: 'Press',
-  jj: 'Jacks',
+const NAMES = { squat: 'Squats', pushup: 'Push-ups', curl: 'Curls' }
+const SPOTS = [-0.75, 0.75, -2.2, 2.2]
+
+function Team({ people, doing, open }) {
+  return (
+    <Canvas camera={{ position: [0, 0.6, 5.6], fov: 45 }}><ambientLight intensity={1.1} /><directionalLight position={[2, 4, 4]} intensity={2} />
+      {SPOTS.slice(0, open ? 4 : people.length).map((x, i) => { const p = people[i]; return <group key={i} position={[open ? x : (i - (people.length - 1) / 2) * 1.5, 0, 0]}>
+        {p ? <><Rig female={p.gender === 'female'} style={p.style} demo={doing?.[p.username]} /><Label text={p.label || p.username} online /></>
+          : <><mesh position={[0, -0.96, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.4, 0.5, 40]} /><meshBasicMaterial color="#ffb547" /></mesh><Label text="+ Open" /></>}</group> })}
+    </Canvas>)
 }
 
 export default function Lobby({ user, onSaved }) {
-  const toast = useToast()
-  const [exercise, setExercise] = useState('squat')
-  const [m, setM] = useState(null)
-  const [error, setError] = useState('')
-  const [allFriends, setAllFriends] = useState([])
-  const [inviteOpen, setInviteOpen] = useState(false)
-  const [quick, setQuick] = useState(false)
-  const [bot, setBot] = useState(false)
-  const { friends: onlineFriends } = usePresence()
-  const reps = useRef(0)
-  const savedEnd = useRef(false)
-  const { state } = useLocation()
-  const fail = e => { setError(e.message); toast(e.message, 'err') }
-  const call = (path, body) => { setError(''); return api(path, body, 'POST').then(setM).catch(fail) }
+  const [exercise, setExercise] = useState('squat'), [room, setRoom] = useState(null), [match, setMatch] = useState(null), [mine, setMine] = useState(exercise)
+  const [chat, setChat] = useState([]), [doing, setDoing] = useState({}), [note, setNote] = useState(''), [swap, setSwap] = useState(null), [tick, setTick] = useState(0)
+  const { friends } = usePresence(), { state } = useLocation(), voice = useVoiceChat(user.username)
+  const reps = useRef(0), banked = useRef(0), quick = useRef(), roomRef = useRef()
+  roomRef.current = room
+  const fail = e => setNote(e.message)
+  const call = (path, body) => api(path, body, 'POST').then(r => { setRoom(r); setNote(''); return r }).catch(fail)
+  const total = () => banked.current + reps.current
 
-  // Load ALL accepted friends (so invites work even when a friend hasn't pinged in the last 30s!)
-  useEffect(() => {
-    api('/friends')
-      .then(res => setAllFriends((res.friends || []).filter(f => f.accepted)))
-      .catch(() => {})
-  }, [])
-
+  const begin = (ex, extra) => { reps.current = banked.current = 0; setMine(ex); setMatch({ countdown: 8, left: 60, result: null, ...extra }) }
+  async function quickMatch() {
+    setNote('Finding a rival…')
+    const r = await call('/party', { exercise })
+    setNote('Finding a rival…')
+    clearTimeout(quick.current)
+    quick.current = setTimeout(() => {
+      if ((roomRef.current?.members.length || 0) > 1) return
+      api('/party', undefined, 'DELETE').catch(() => {}); setRoom(null); setNote('')
+      begin(r?.exercise || exercise, { bot: true, start: Date.now() + 8000, pace: 2.5 + Math.random() * 2 })
+    }, 8000)
+  }
+  function leave() { clearTimeout(quick.current); voice.hangUp(); api('/party', undefined, 'DELETE').catch(() => {}); setRoom(null); setMatch(null); setChat([]); setNote('') }
+  useEffect(() => () => { clearTimeout(quick.current); api('/party', undefined, 'DELETE').catch(() => {}) }, [])
   useEffect(() => { if (state?.join) call(`/party/${state.join}/join`) }, [state?.join])
+
+  // room heartbeat: members, scores, chat and voice setup
   useEffect(() => {
-    if (!m) return
-    const t = setTimeout(() => {
-      const live = m.countdown === 0 && reps.current > (m.members.find(x => x.me)?.reps ?? 0) && m.left > 0
-      api(live ? `/party/${m.id}/reps` : `/party/${m.id}`, live ? { reps: reps.current } : undefined)
-        .then(setM)
-        .catch(e => { fail(e); setM({ ...m }) })
+    if (!room) return
+    const t = setTimeout(async () => {
+      try {
+        const scoring = match && !match.bot && room.countdown === 0 && room.left > 0
+        const r = scoring ? await api(`/party/${room.id}/reps`, { reps: total() }).catch(() => api(`/party/${room.id}`)) : await api(`/party/${room.id}`)
+        const talk = await api(`/party/${room.id}/talk`, { send: voice.outbox.current.splice(0), exercise: match ? mine : '' })
+        setChat(talk.chat); setDoing(talk.doing); setRoom(r)
+        voice.handle(talk.signals, r.members.map(m => m.username))
+      } catch (e) { fail(e); setRoom({ ...room }) }
     }, 1200)
     return () => clearTimeout(t)
-  }, [m])
+  }, [room])
 
-  useEffect(() => { if (m?.countdown > 0) { reps.current = 0; savedEnd.current = false } }, [m?.countdown > 0])
+  // server room: quick duels start themselves, and a match begins when the host starts
+  useEffect(() => {
+    if (!room || match?.result) return
+    if (note.startsWith('Finding') && room.members.length > 1) { clearTimeout(quick.current); setNote(''); if (room.host) call(`/party/${room.id}/start`) }
+    if (!match && room.countdown > 0) begin(room.exercise, {})
+    if (match && !match.bot) {
+      const alone = room.countdown === 0 && room.members.length < 2 && match.had > 1
+      if (alone) return end('Your rival left. You win!')
+      setMatch(v => v && !v.result ? { ...v, countdown: room.countdown, left: room.left, had: Math.max(v.had || 0, room.members.length) } : v)
+      if (room.countdown === 0 && room.left === 0) end()
+    }
+  }, [room])
 
   useEffect(() => {
-    if (m?.left === 0 && reps.current > 0 && !savedEnd.current) {
-      savedEnd.current = true
-      const n = reps.current
-      api('/workouts', { exercise: m.exercise, reps: n, seconds: Math.max(60, n) })
-        .then(() => { toast(`Squad match saved! +${n} XP`); onSaved?.() })
-        .catch(() => {})
-    }
-  }, [m?.left])
-
-  const sendInvite = async username => {
-    if (!m) {
-      const created = await api('/party', { exercise, public: false }, 'POST').catch(fail)
-      if (!created) return
-      setM(created)
-      api(`/party/${created.id}/invite`, { username })
-        .then(() => { toast(`Invite sent to ${username}!`); setInviteOpen(false) })
-        .catch(fail)
-      return
-    }
-    api(`/party/${m.id}/invite`, { username })
-      .then(() => { toast(`Invite sent to ${username} (notification delivered)!`); setInviteOpen(false) })
-      .catch(fail)
-  }
-
-  useEffect(() => {
-    if (!quick || !m || m.countdown != null) return
-    if (m.members.length > 1) { if (m.host) call(`/party/${m.id}/start`); return }
-    const t = setTimeout(() => { setQuick(false); setM(null); setBot(true) }, 10000)
+    if (!match?.bot || match.result) return
+    const t = setTimeout(() => setTick(x => x + 1), 1000)
+    const since = Math.floor((Date.now() - match.start) / 1000)
+    setMatch(v => ({ ...v, countdown: Math.max(0, -since), left: Math.max(0, 60 - Math.max(0, since)), score: Math.max(0, Math.floor(since / v.pace)) }))
+    if (since >= 60) end()
     return () => clearTimeout(t)
-  }, [quick, m?.id, m?.members.length, m?.countdown])
+  }, [tick, match?.bot])
 
-  const members = m?.members || [{ username: user.username, gender: user.gender, me: true }]
-  const board = [...members].sort((a, b) => (b.reps || 0) - (a.reps || 0))
-  const onlineNames = new Set(onlineFriends.map(f => f.username))
-
-  if (bot) return <BotDuel user={user} exercise={exercise} onSaved={onSaved} onExit={() => setBot(false)} />
-
-  if (m && m.left > 0) {
-    return (
-      <>
-        <Workout gender={user.gender} onSaved={onSaved} fixed={m.exercise} over={false} onReps={n => (reps.current = n)} />
-        <div className="versus" role="status">
-          <span className="text-xs uppercase tracking-wider text-mute">
-            {m.countdown ? `Get ready: ${m.countdown}s · Start camera!` : `${m.left}s remaining`}
-          </span>
-          {board.map(p => (
-            <b key={p.username}>{p.username}: {p.me ? Math.max(p.reps, reps.current) : p.reps}</b>
-          ))}
-        </div>
-      </>
-    )
+  function end(message) {
+    const others = match.bot ? [match.score || 0] : (room?.members.filter(m => !m.me).map(m => m.reps) || [])
+    const best = Math.max(0, ...others), me = total()
+    setMatch(v => ({ ...v, left: 0, countdown: 0, result: message || (me > best ? 'You win!' : me === best ? 'Draw!' : 'You lose. Go again!'), final: me }))
   }
+  // results stay for a few seconds, then everyone is back in the lobby
+  useEffect(() => {
+    if (!match?.result) return
+    const t = setTimeout(() => { setMatch(null); if (match.bot) setRoom(null); onSaved?.() }, 6000)
+    return () => clearTimeout(t)
+  }, [match?.result])
+
+  function change(next) {
+    if (next === mine) return
+    setSwap(next)
+    setTimeout(() => { banked.current += reps.current; reps.current = 0; setMine(next); setSwap(null) }, 900)
+  }
+  const me = { username: user.username, gender: user.gender }
+  const rivals = match?.bot ? [{ username: 'Bot', gender: 'male', reps: match.score || 0 }] : (room?.members.filter(m => !m.me) || [])
+  const people = room?.members || [me]
+
+  if (match) return (<>
+    <Workout key={mine} gender={user.gender} onSaved={onSaved} fixed={mine} over={!!swap || !!match.result} onReps={n => { reps.current = n }} />
+    <aside className="foes"><Team people={rivals.map(p => ({ ...p, label: `${p.username}: ${p.reps}` }))} doing={match.bot ? { Bot: match.result ? undefined : mine } : doing} /></aside>
+    <div className="matchbar" role="status">
+      {match.result ? <b>{match.result} You {match.final}. {rivals.map(p => `${p.username} ${p.reps}`).join(', ')}</b>
+        : <><b>{match.countdown ? `Get ready ${match.countdown}. Press Start workout` : `${match.left}s`}</b><b>You {total()}</b>{rivals.map(p => <b key={p.username}>{p.username} {p.reps}</b>)}</>}
+      {!match.result && <div className="chips">{Object.entries(NAMES).map(([k, n]) => <button key={k} aria-pressed={mine === k} onClick={() => change(k)}>{n}</button>)}<button onClick={leave}>Leave</button></div>}
+    </div></>)
 
   return (
-    <section className="lobbyroom">
-      <div className="stage lobby-stage relative">
-        <aside className="friendbar">
-          <b>Friends</b>
-          {allFriends.map(f => <button key={f.username} onClick={() => sendInvite(f.username)}><i className={onlineNames.has(f.username) ? 'on' : ''} />{f.username}<span>Invite</span></button>)}
-          {!allFriends.length && <a href="#/friends">Add friends to invite them</a>}
-        </aside>
-        <button className="quick" onClick={() => { setQuick(true); call('/party', { exercise }) }}>{quick ? 'Finding a rival…' : 'QUICK MATCH 1v1'}</button>
-        <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
-            <span className="badge emerald !bg-black/60"><i className="live-dot" />{members.length}/4 Squad Slots</span>
-            <span className="badge gold !bg-black/60">{NAMES[m?.exercise || exercise]}</span>
-          </div>
-          <button className="btn-ghost !py-1.5 !px-3.5 !text-xs !bg-black/60" onClick={() => setInviteOpen(v => !v)}>
-            <IconPlus size={14} /> Invite Friend to Empty Slot
-          </button>
-        </div>
-        <Canvas camera={{ position: [0, 0.72, 5.3], fov: 42 }}>
-          <ambientLight intensity={1} />
-          <directionalLight position={[2, 4, 4]} intensity={2} />
-          <pointLight position={[-3, 2, 2]} color="#ffb547" intensity={10} />
-          <group position={[0, 0, 17]}><BackWallBillboard /><ArenaFX /></group>
-          <mesh position={[0, -1.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[30, 12]} /><meshStandardMaterial color="#121726" /></mesh>
-          {[0, 1, 2, 3].map(i => {
-            const p = members[i]
-            const x = [-0.65, 0.65, -1.8, 1.8][i]
-            return (
-              <group key={i} position={[x, 0, i > 1 ? -0.55 : 0]} onClick={() => !p && setInviteOpen(true)}>
-                {p ? (
-                  <><Rig female={p.gender === 'female'} style={p.style} /><Label text={p.username + (p.me ? ' (you)' : '')} online /></>
-                ) : (
-                  <><mesh position={[0, -0.97, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.38, 0.46, 40]} /><meshBasicMaterial color="#ffb547" transparent opacity={0.75} /></mesh><Label text="+ Invite slot" /></>
-                )}
-              </group>
-            )
-          })}
-        </Canvas>
-      </div>
-
-      {inviteOpen && (
-        <div className="panel glow-card space-y-3">
-          <div className="flex items-center justify-between">
-            <b className="text-base flex items-center gap-2"><IconUsers size={18} className="text-gold" /> Invite Accepted Friends</b>
-            <button className="btn-ghost !py-1 !px-3 !text-xs" onClick={() => setInviteOpen(false)}>Close</button>
-          </div>
-          {allFriends.length ? (
-            <div className="flex flex-wrap gap-2">
-              {allFriends.map(f => {
-                const isOnline = onlineNames.has(f.username)
-                return (
-                  <button key={f.username} className="btn-ghost !py-2 !px-4 !text-xs" onClick={() => sendInvite(f.username)}>
-                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-slate-400'}`} />
-                    Invite {f.username} {isOnline ? '(Online)' : '(Send alert)'}
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-mute m-0">You have no accepted friends yet. Visit Friends to add an athlete by username first.</p>
-          )}
-        </div>
-      )}
-
-      <div className="lobby-bar">
-        {error && <p role="alert" className="text-rose-300 text-sm w-full text-center">{error}</p>}
-        {!m ? (
-          <>
-            <div className="chips">
-              {Object.entries(NAMES).map(([k, n]) => (
-                <button key={k} aria-pressed={exercise === k} onClick={() => setExercise(k)}>{n}</button>
-              ))}
-            </div>
-            <button className="btn !px-8 !py-3.5" onClick={() => call('/party', { exercise })}><IconSwords size={18} /> QUICK MATCH</button>
-            <button className="btn-ghost" onClick={() => call('/party', { exercise, public: false })}>Create Private Squad</button>
-          </>
-        ) : (
-          <>
-            <span className="badge gold">{NAMES[m.exercise]} · {members.length}/4</span>
-            {m.host ? <button className="btn !px-8 !py-3.5" onClick={() => call(`/party/${m.id}/start`)}><IconSwords size={18} /> START BATTLE</button> : <span className="text-mute">Waiting for host to start…</span>}
-            <button className="btn-ghost" onClick={() => setM(null)}>Leave Lobby</button>
-          </>
-        )}
-      </div>
-
-      {m?.left === 0 && (
-        <div className="panel glow-card text-center space-y-2">
-          <h3 className="text-xl flex items-center justify-center gap-2"><IconTrophy size={20} className="text-gold" /> Battle Results</h3>
-          <ol className="space-y-1 list-none p-0">
-            {board.map((p, i) => (
-              <li key={p.username} className="text-base font-bold">
-                #{i + 1} {p.username}: <span className="text-gold">{p.reps} reps</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </section>
-  )
+    <section className="hall">
+      <aside className="hall-side"><h3>Friends online</h3>
+        {friends.map(f => <button key={f.username} className="row" onClick={async () => { const r = roomRef.current || await call('/party', { exercise, public: false }); if (r) api(`/party/${r.id}/invite`, { username: f.username }).then(() => setNote(`Invite sent to ${f.username}`)).catch(fail) }}>{f.username}<span>Invite</span></button>)}
+        {!friends.length && <a href="#/friends">No friends online. Add some</a>}
+        <h3>Exercise</h3><div className="chips">{Object.entries(NAMES).map(([k, n]) => <button key={k} aria-pressed={exercise === k} onClick={() => setExercise(k)}>{n}</button>)}</div></aside>
+      <div className="stage hall-stage"><Team people={people} doing={{}} open /></div>
+      <aside className="hall-side"><h3>Squad chat</h3>
+        <div className="hall-chat">{chat.map((c, i) => <p key={i} data-notranslate><b>{c.from}</b> {c.text}</p>)}{!room && <p>Create a squad or join a match to chat.</p>}</div>
+        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const f = e.target; if (room) api(`/party/${room.id}/talk`, { text: f.text.value }).then(t => { setChat(t.chat); f.reset() }).catch(fail) }}>
+          <input className="field" name="text" maxLength="200" placeholder="Message" aria-label="Squad message" disabled={!room} /><button className="btn" disabled={!room}>Send</button></form>
+        <div className="flex gap-2"><button className="talk" aria-pressed={voice.mic} disabled={!room} onClick={() => voice.toggleMic().catch(fail)}>{voice.mic ? 'Mic on' : 'Mic off'}</button>
+          <button className="talk" aria-pressed={voice.speaker} onClick={voice.toggleSpeaker}>{voice.speaker ? 'Speaker on' : 'Speaker off'}</button></div></aside>
+      <div className="hall-bar">{note && <p role="status">{note}</p>}
+        <button className="play" onClick={quickMatch}>QUICK MATCH 1v1</button>
+        {!room ? <button className="btn" onClick={() => call('/party', { exercise, public: false })}>Create squad</button>
+          : <>{room.host && <button className="play" onClick={() => call(`/party/${room.id}/start`)}>START</button>}<button className="btn" onClick={leave}>Leave squad</button></>}</div>
+    </section>)
 }

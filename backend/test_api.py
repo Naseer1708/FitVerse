@@ -92,3 +92,8 @@ import agent; agent.sarvam = lambda path, **kw: {"audios": ["a"]} if path == "te
 assert c.post("/agent/say", json={"text": "hi"}).json()["audio"] == "a"
 assert c.post("/agent/listen", files={"file": ("a", b"x", "audio/webm")}).json()["text"] == "open workout"
 print("Voice agent tests passed")
+
+agent.sarvam = lambda path, **kw: {"choices": [{"message": {"content": 'ok {"say": "Training found", "actions": [{"do": "open", "page": "workout"}]}'}}]}
+r = c.post("/agent/think", json={"text": "i want to do training"}).json()
+assert r["say"] == "Training found" and r["actions"][0]["page"] == "workout"
+print("Agent brain test passed")
