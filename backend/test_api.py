@@ -87,3 +87,8 @@ assert c.post("/auth/login", json={"email": "ravi", "password": "nope"}).status_
 import more; more.sarvam = lambda path, **kw: {"translated_text": "x:" + kw["json"]["input"]}
 assert c.post("/i18n", json={"language": "te-IN", "texts": ["Log in"]}).json()["out"] == ["x:Log in"]
 print("Login and translation tests passed")
+
+import agent; agent.sarvam = lambda path, **kw: {"audios": ["a"]} if path == "text-to-speech" else {"transcript": "open workout"}
+assert c.post("/agent/say", json={"text": "hi"}).json()["audio"] == "a"
+assert c.post("/agent/listen", files={"file": ("a", b"x", "audio/webm")}).json()["text"] == "open workout"
+print("Voice agent tests passed")

@@ -145,3 +145,7 @@ python test_community.py
 ## Docker
 
 `docker compose up --build`, then open http://localhost:8080. The API reads `backend/.env`; with PostgreSQL it needs `DATABASE_URL` and `SECRET_KEY`.
+
+## Voice mode
+
+Press **Alt+V** or the Voice mode button, or say "voice mode on" once the microphone is allowed (Chrome and Edge). It logs you in by voice and controls pages and buttons, using Sarvam Saaras, Bulbul and 105B.

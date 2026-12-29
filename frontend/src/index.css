@@ -913,3 +913,7 @@ main.authcard { border: 1px solid #ffb54766 !important; border-radius: 24px; bac
 .suggest { position: absolute; z-index: 40; left: 0; right: 0; margin-top: .25rem; padding: .3rem; border-radius: 14px; background: #fff; color: #14112a; border: 1px solid #ddd; box-shadow: 0 16px 36px #0003; max-height: 15rem; overflow-y: auto; }
 .suggest li { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; border: 0; }
 .suggest li:hover { background: #fff0d6; }
+.voice { position: fixed; z-index: 1100; left: .8rem; top: 50%; max-width: 260px; }
+.voice button { padding: .8rem 1.1rem; border-radius: 99px; font-weight: 800; background: #14112a; color: #fff; border: 2px solid #2ce6a8; cursor: pointer; }
+.voice button[aria-pressed="true"] { background: #2ce6a8; color: #07070f; }
+.voice p { margin-top: .4rem; padding: .6rem .8rem; border-radius: 12px; background: #14112aee; color: #fff; font-size: .85rem; max-height: 9rem; overflow: auto; }

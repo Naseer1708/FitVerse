@@ -9,6 +9,7 @@ import { AuroraBackdrop, ToastProvider, useToast } from './ui'
 import Landing from './Landing'
 import Menu from './Menu'
 import AutoTranslate from './AutoTranslate'
+import VoiceAgent from './VoiceAgent'
 import { DobField, CountryField } from './Fields'
 import Logo from './Logo'
 import Portal from './Portal'
@@ -217,6 +218,7 @@ createRoot(document.getElementById('root')).render(
       <ToastProvider>
         <App />
       <AutoTranslate />
+      <VoiceAgent />
       </ToastProvider>
     </I18nProvider>
   </StrictMode>

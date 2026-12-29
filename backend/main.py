@@ -152,3 +152,5 @@ from ai_studio import router as ai_studio  # noqa: E402
 app.include_router(ai_studio)
 from more import router as more  # noqa: E402
 app.include_router(more)
+from agent import router as agent  # noqa: E402
+app.include_router(agent)
